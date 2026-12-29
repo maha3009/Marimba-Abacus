@@ -1348,17 +1348,85 @@ body {
   background: transparent;
   border: none;
   padding: 0;
-  cursor: pointer;
+  cursor: grab;
   outline: none;
   display: flex;
   align-items: center;
   justify-content: center;
+  touch-action: none;
   -webkit-tap-highlight-color: transparent;
+  transition: transform 0.14s ease;
 }
 
-.bead-cell:focus-visible .bead-focus-ring {
+.bead-cell.dragging {
+  cursor: grabbing;
+  z-index: 6;
+}
+
+/* Visual selection ring (focus, press, drag, or sympathetic twin highlight) */
+.bead-cell:focus-visible .bead-focus-ring,
+.bead-cell.is-selected .bead-focus-ring {
   opacity: 1;
   transform: scale(1);
+}
+
+.bead-cell.is-selected:not(.is-pinned) .bead-focus-ring {
+  border-color: var(--brass-bright);
+  box-shadow: 0 0 18px rgba(250, 224, 140, 0.7), inset 0 0 10px rgba(250, 224, 140, 0.16);
+}
+
+.bead-cell.twin-preview .bead-focus-ring {
+  opacity: 0.9;
+  border-style: dashed;
+  border-color: #ffe28a;
+  box-shadow: 0 0 16px rgba(255, 226, 138, 0.65);
+}
+
+/* Hover highlight for clear interactive discoverability */
+.bead-cell:not(.is-pinned):hover .bead-focus-ring {
+  opacity: 0.55;
+  transform: scale(0.99);
+}
+
+/* Valid destination slot guides shown while sliding a bead */
+.slot-guide {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 56px;
+  height: 22px;
+  border-radius: 999px;
+  border: 1.5px dashed rgba(250, 218, 138, 0.42);
+  background: rgba(250, 218, 138, 0.06);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.58rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(250, 218, 138, 0.78);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 1;
+  transition: opacity 0.15s ease, border-color 0.15s ease, background 0.15s ease, transform 0.15s ease;
+}
+
+.slot-guide.guide-top { top: 15px; }
+.slot-guide.guide-bottom { bottom: 11px; }
+
+.bead-cell.dragging .slot-guide.is-target-slot {
+  opacity: 0.85;
+}
+
+.bead-cell.dragging.will-toggle .slot-guide.is-target-slot {
+  opacity: 1;
+  border-style: solid;
+  border-color: #6ef7c0;
+  background: rgba(78, 227, 166, 0.2);
+  color: #dcfff0;
+  box-shadow: 0 0 12px rgba(78, 227, 166, 0.5);
+  transform: translateX(-50%) scale(1.06);
 }
 
 .bead-focus-ring {
@@ -1522,6 +1590,40 @@ body {
 
 .bead-cell.dragging .bead {
   transition: none;
+  filter: brightness(1.22) saturate(1.18);
+  box-shadow:
+    0 16px 26px rgba(0, 0, 0, 0.62),
+    0 0 24px rgba(250, 220, 128, 0.65),
+    inset 0 -4px 8px rgba(0, 0, 0, 0.25),
+    inset 0 2px 4px rgba(255, 248, 220, 0.68);
+}
+
+.bead-cell.dragging.will-toggle .bead {
+  box-shadow:
+    0 16px 28px rgba(0, 0, 0, 0.62),
+    0 0 26px rgba(78, 227, 166, 0.62),
+    inset 0 -4px 8px rgba(0, 0, 0, 0.22),
+    inset 0 2px 5px rgba(210, 255, 236, 0.72);
+}
+
+.bead-cell.just-activated .bead {
+  animation: beadSnapUp 0.34s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.bead-cell.just-rested .bead {
+  animation: beadSnapDown 0.32s cubic-bezier(0.34, 1.48, 0.64, 1);
+}
+
+@keyframes beadSnapUp {
+  0% { transform: translateY(8px) scale(1.06, 0.94); }
+  55% { transform: translateY(-14px) scale(0.98, 1.05); }
+  100% { transform: translateY(-10px) scale(1.04); }
+}
+
+@keyframes beadSnapDown {
+  0% { transform: translateY(-4px) scale(1.04, 0.96); }
+  55% { transform: translateY(22px) scale(1.03, 0.95); }
+  100% { transform: translateY(18px) scale(0.95); }
 }
 
 .bead-cell.is-pinned {

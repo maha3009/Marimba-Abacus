@@ -1694,6 +1694,8 @@
             <span class="bead-wire" aria-hidden="true"></span>
             <span class="bead-beam" aria-hidden="true"></span>
             <span class="bead-rest-rail" aria-hidden="true"></span>
+            <span class="slot-guide guide-top" aria-hidden="true">On</span>
+            <span class="slot-guide guide-bottom" aria-hidden="true">Off</span>
             <span class="bead"><span class="bead-num">${val}</span></span>
             ${isPinned ? `<span class="pin-badge" aria-hidden="true" title="Pinned anchor"><svg viewBox="0 0 16 16" width="10" height="10" fill="currentColor"><path d="M9.5 1.5L14.5 6.5 12.8 8.2 11.4 7.6 8.3 10.7 8.8 12.1 7.2 13.7 4.7 11.2 1.8 14.2 1.8 11.2 4.8 8.3 2.3 5.8 3.9 4.2 5.3 4.7 8.4 1.6 7.8.2z"/></svg></span>` : ""}
             ${hasTwin ? `<span class="twin-badge" aria-hidden="true"></span>` : ""}
@@ -1755,12 +1757,50 @@
       }
     }
 
+    setSelectedBead(r, c) {
+      if (!this.beadEls) return;
+      this.beadEls.forEach((row) =>
+        row.forEach((el) => el.classList.remove("is-selected", "twin-preview"))
+      );
+      if (r === null || c === null || !this.beadEls[r] || !this.beadEls[r][c]) return;
+      this.beadEls[r][c].classList.add("is-selected");
+      const partner = this.level.twinMap.get(`${r},${c}`);
+      if (partner && this.beadEls[partner[0]] && this.beadEls[partner[0]][partner[1]]) {
+        this.beadEls[partner[0]][partner[1]].classList.add("twin-preview");
+      }
+    }
+
     attachBeadInteraction(cell, r, c) {
       const beadEl = cell.querySelector(".bead");
+      const topGuide = cell.querySelector(".guide-top");
+      const botGuide = cell.querySelector(".guide-bottom");
+      const key = `${r},${c}`;
+
+      // Highlight bead & any linked twin partner on mouse hover
+      cell.addEventListener("pointerenter", (e) => {
+        if (e.pointerType === "mouse" && !this.dragInfo) {
+          this.setSelectedBead(r, c);
+          if (this.boardCanvas) this.boardCanvas.pulse(r, c, 0.28);
+        }
+      });
+
+      cell.addEventListener("pointerleave", (e) => {
+        if (e.pointerType === "mouse" && !this.dragInfo) {
+          this.setSelectedBead(null, null);
+        }
+      });
 
       cell.addEventListener("pointerdown", (e) => {
         if (e.button !== 0 && e.pointerType === "mouse") return;
         this.focusCoord = [r, c];
+        this.setSelectedBead(r, c);
+        const startActive = Boolean(this.state[r][c]);
+        const partner = this.level.twinMap.get(key);
+
+        // Show only the valid destination guide (On if resting, Off if active)
+        topGuide.classList.toggle("is-target-slot", !startActive);
+        botGuide.classList.toggle("is-target-slot", startActive);
+
         this.dragInfo = {
           r,
           c,
@@ -1768,7 +1808,10 @@
           startY: e.clientY,
           currentY: e.clientY,
           dragged: false,
-          startActive: Boolean(this.state[r][c]),
+          crossed: false,
+          startActive,
+          partner,
+          partnerStartActive: partner ? Boolean(this.state[partner[0]][partner[1]]) : false,
         };
         if (cell.setPointerCapture) {
           try { cell.setPointerCapture(e.pointerId); } catch (_) {}
@@ -1779,12 +1822,43 @@
         if (!this.dragInfo || this.dragInfo.pointerId !== e.pointerId) return;
         if (this.dragInfo.r !== r || this.dragInfo.c !== c) return;
         const dy = e.clientY - this.dragInfo.startY;
-        if (Math.abs(dy) > 7 && !this.level.pinnedSet.has(`${r},${c}`) && !this.solved) {
+        const isPinned = this.level.pinnedSet.has(key);
+        const partnerPinned =
+          this.dragInfo.partner &&
+          this.level.pinnedSet.has(`${this.dragInfo.partner[0]},${this.dragInfo.partner[1]}`);
+
+        if (Math.abs(dy) > 6 && !isPinned && !partnerPinned && !this.solved) {
           this.dragInfo.dragged = true;
           cell.classList.add("dragging");
+
+          // Smoothly clamp bead between valid resting and active positions on its wire
           const base = this.dragInfo.startActive ? -10 : 18;
           const clamped = Math.max(-16, Math.min(24, base + dy));
-          beadEl.style.transform = `translateY(${clamped}px) scale(1.03)`;
+          beadEl.style.transform = `translateY(${clamped}px) scale(1.06)`;
+
+          // Mirror drag preview gently on linked twin bead
+          if (this.dragInfo.partner) {
+            const [pr, pc] = this.dragInfo.partner;
+            const pCell = this.beadEls[pr][pc];
+            const pBead = pCell.querySelector(".bead");
+            const pBase = this.dragInfo.partnerStartActive ? -10 : 18;
+            const progress = Math.max(0, Math.min(1, (this.dragInfo.startActive ? dy : -dy) / 28));
+            const pTarget = this.dragInfo.partnerStartActive ? 18 : -10;
+            const pY = pBase + (pTarget - pBase) * progress;
+            pCell.classList.add("dragging");
+            pBead.style.transform = `translateY(${pY}px) scale(1.04)`;
+          }
+
+          // Check whether bead crossed the snap threshold to toggle into its valid target slot
+          const willToggle = this.dragInfo.startActive ? dy > 14 : dy < -14;
+          cell.classList.toggle("will-toggle", willToggle);
+          if (willToggle !== this.dragInfo.crossed) {
+            this.dragInfo.crossed = willToggle;
+            if (willToggle) {
+              this.audio.playWoodClack();
+              if (this.boardCanvas) this.boardCanvas.pulse(r, c, 0.52);
+            }
+          }
         }
         this.dragInfo.currentY = e.clientY;
       });
@@ -1793,16 +1867,32 @@
         if (!this.dragInfo || this.dragInfo.pointerId !== e.pointerId) return;
         const info = this.dragInfo;
         this.dragInfo = null;
-        cell.classList.remove("dragging");
+
+        cell.classList.remove("dragging", "will-toggle");
+        topGuide.classList.remove("is-target-slot");
+        botGuide.classList.remove("is-target-slot");
         beadEl.style.transform = "";
+
+        if (info.partner) {
+          const [pr, pc] = info.partner;
+          const pCell = this.beadEls[pr][pc];
+          pCell.classList.remove("dragging", "will-toggle");
+          pCell.querySelector(".bead").style.transform = "";
+        }
 
         if (info.dragged) {
           const dy = info.currentY - info.startY;
-          // Dragged upward to activate or downward to rest
-          if (dy < -12 && !info.startActive) this.toggleBead(r, c);
-          else if (dy > 12 && info.startActive) this.toggleBead(r, c);
+          if (dy < -14 && !info.startActive) this.toggleBead(r, c);
+          else if (dy > 14 && info.startActive) this.toggleBead(r, c);
+          else this.audio.playWoodClack(); // soft snap-back tick
         } else {
           this.toggleBead(r, c);
+        }
+
+        if (e.pointerType !== "mouse") {
+          setTimeout(() => {
+            if (!this.dragInfo) this.setSelectedBead(null, null);
+          }, 260);
         }
       };
 
@@ -1930,6 +2020,10 @@
         this.refreshBeadElement(rr, cc);
         const isActive = Boolean(this.state[rr][cc]);
         const isBrass = this.level.values[rr][cc] === 5;
+        const beadCell = this.beadEls[rr][cc];
+        beadCell.classList.remove("just-activated", "just-rested");
+        void beadCell.offsetWidth;
+        beadCell.classList.add(isActive ? "just-activated" : "just-rested");
         setTimeout(() => {
           this.strikeBar(cc, rr, isActive, isBrass);
         }, idx * 55);
@@ -2360,21 +2454,25 @@
         case "ArrowUp":
           e.preventDefault();
           this.focusCoord = [(r - 1 + rows) % rows, c];
+          this.setSelectedBead(this.focusCoord[0], this.focusCoord[1]);
           this.beadEls[this.focusCoord[0]][this.focusCoord[1]].focus();
           break;
         case "ArrowDown":
           e.preventDefault();
           this.focusCoord = [(r + 1) % rows, c];
+          this.setSelectedBead(this.focusCoord[0], this.focusCoord[1]);
           this.beadEls[this.focusCoord[0]][this.focusCoord[1]].focus();
           break;
         case "ArrowLeft":
           e.preventDefault();
           this.focusCoord = [r, (c - 1 + cols) % cols];
+          this.setSelectedBead(this.focusCoord[0], this.focusCoord[1]);
           this.beadEls[this.focusCoord[0]][this.focusCoord[1]].focus();
           break;
         case "ArrowRight":
           e.preventDefault();
           this.focusCoord = [r, (c + 1) % cols];
+          this.setSelectedBead(this.focusCoord[0], this.focusCoord[1]);
           this.beadEls[this.focusCoord[0]][this.focusCoord[1]].focus();
           break;
         case " ":
