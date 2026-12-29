@@ -1,22 +1,48 @@
+/* ==========================================================================
+   Marimba Abacus — Percussion Amphitheater Theme
+   Marimba-inspired rosewood, padauk, amber, honey maple & burnished brass
+   ========================================================================== */
+
 :root {
-  --bg-top: #f7efe2;
-  --bg-bottom: #e7d8c1;
-  --walnut-dark: #2c1a11;
-  --walnut-mid: #4a2d1e;
-  --walnut-light: #6e452d;
-  --brass-bright: #f4d27a;
-  --brass-mid: #c9973e;
-  --brass-dark: #7d581b;
-  --ivory: #fbf6ec;
-  --ink: #2c1d14;
-  --ink-soft: #6d5545;
-  --match-bg: #265947;
-  --match-bright: #46c38d;
-  --match-glow: rgba(70, 195, 141, 0.45);
-  --over-bg: #7a2d28;
-  --over-bright: #e96a5e;
-  --shadow-lg: 0 24px 60px rgba(44, 26, 17, 0.28), 0 6px 18px rgba(44, 26, 17, 0.16);
-  --radius-lg: 22px;
+  /* Amphitheater twilight-to-amber sky & stage palette */
+  --sky-zenith: #160d18;
+  --sky-upper: #2c1622;
+  --sky-mid: #5a261f;
+  --sky-horizon: #a8552b;
+  --stage-wood-dark: #1d0e0a;
+  --stage-wood-mid: #3a1b13;
+  --stage-wood-light: #642c1d;
+
+  /* Marimba wood & brass spectrum */
+  --rosewood-deep: #24100d;
+  --rosewood-mid: #472017;
+  --padauk: #8c3422;
+  --amber-wood: #c46228;
+  --honey-maple: #e6a844;
+  --brass-bright: #fae08c;
+  --brass-mid: #d09638;
+  --brass-dark: #7a5216;
+
+  /* Typography & UI surfaces */
+  --ivory: #fdf4e3;
+  --ivory-soft: rgba(253, 244, 227, 0.72);
+  --ivory-muted: rgba(253, 244, 227, 0.52);
+  --glass-walnut: rgba(34, 17, 14, 0.72);
+  --glass-border: rgba(246, 210, 122, 0.24);
+
+  /* Harmonic state colors */
+  --match-bg: #1e5c48;
+  --match-bright: #4ee3a6;
+  --match-glow: rgba(78, 227, 166, 0.5);
+  --over-bg: #7a2625;
+  --over-bright: #f27466;
+
+  /* Shadows & layout metrics */
+  --shadow-stage:
+    0 32px 72px rgba(8, 3, 6, 0.68),
+    0 12px 28px rgba(18, 6, 4, 0.55),
+    0 0 80px rgba(226, 134, 58, 0.16);
+  --radius-lg: 24px;
   --cell-w: 88px;
   --cell-h: 92px;
   --target-w: 86px;
@@ -41,18 +67,17 @@ body {
 
 body {
   font-family: var(--font-ui);
-  color: var(--ink);
+  color: var(--ivory);
   background:
-    radial-gradient(ellipse at 18% 12%, rgba(255, 250, 236, 0.85), transparent 55%),
-    radial-gradient(ellipse at 85% 90%, rgba(196, 152, 96, 0.25), transparent 55%),
-    repeating-linear-gradient(
-      92deg,
-      rgba(90, 56, 34, 0.025) 0px,
-      rgba(90, 56, 34, 0.025) 2px,
-      transparent 2px,
-      transparent 11px
-    ),
-    linear-gradient(160deg, var(--bg-top) 0%, var(--bg-bottom) 100%);
+    radial-gradient(ellipse 90% 55% at 50% 8%, rgba(235, 152, 74, 0.18), transparent 62%),
+    linear-gradient(
+      180deg,
+      var(--sky-zenith) 0%,
+      var(--sky-upper) 28%,
+      var(--sky-mid) 60%,
+      var(--sky-horizon) 82%,
+      #2b120d 100%
+    );
   background-attachment: fixed;
   overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
@@ -62,23 +87,362 @@ body {
   display: none !important;
 }
 
-.app-shell {
-  min-height: 100vh;
-  max-width: 1040px;
-  margin: 0 auto;
-  padding: 18px 20px 28px;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
+/* ==========================================================================
+   Percussion Amphitheater Backdrop Layers
+   ========================================================================== */
+.amphitheater-bg {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
 }
 
-/* Header */
+/* Warm overhead amphitheater spotlights */
+.stage-spotlights {
+  position: absolute;
+  inset: 0;
+}
+
+.beam {
+  position: absolute;
+  top: -12%;
+  width: 34vw;
+  min-width: 280px;
+  height: 118vh;
+  transform-origin: 50% 0%;
+  mix-blend-mode: screen;
+  opacity: 0.42;
+}
+
+.beam-left {
+  left: 4%;
+  transform: rotate(-18deg);
+  background: linear-gradient(
+    180deg,
+    rgba(255, 226, 156, 0.24) 0%,
+    rgba(232, 146, 68, 0.08) 46%,
+    transparent 82%
+  );
+  clip-path: polygon(44% 0%, 56% 0%, 100% 100%, 0% 100%);
+  animation: beamSwayLeft 14s ease-in-out infinite alternate;
+}
+
+.beam-center {
+  left: 50%;
+  width: 48vw;
+  transform: translateX(-50%);
+  opacity: 0.5;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 238, 186, 0.22) 0%,
+    rgba(240, 168, 78, 0.1) 52%,
+    transparent 86%
+  );
+  clip-path: polygon(36% 0%, 64% 0%, 100% 100%, 0% 100%);
+}
+
+.beam-right {
+  right: 4%;
+  transform: rotate(18deg);
+  background: linear-gradient(
+    180deg,
+    rgba(255, 226, 156, 0.24) 0%,
+    rgba(232, 146, 68, 0.08) 46%,
+    transparent 82%
+  );
+  clip-path: polygon(44% 0%, 56% 0%, 100% 100%, 0% 100%);
+  animation: beamSwayRight 16s ease-in-out infinite alternate;
+}
+
+@keyframes beamSwayLeft {
+  from { transform: rotate(-20deg); opacity: 0.34; }
+  to { transform: rotate(-14deg); opacity: 0.48; }
+}
+
+@keyframes beamSwayRight {
+  from { transform: rotate(20deg); opacity: 0.34; }
+  to { transform: rotate(14deg); opacity: 0.48; }
+}
+
+/* Concentric curved amphitheater seating tiers */
+.tier-arches {
+  position: absolute;
+  left: 50%;
+  bottom: 10vh;
+  transform: translateX(-50%);
+  width: 140vw;
+  height: 92vh;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.tier {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  transform: translateX(-50%);
+  border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+  border-top: 2px solid rgba(250, 212, 128, 0.16);
+  box-shadow: inset 0 18px 34px rgba(0, 0, 0, 0.34);
+}
+
+.tier-4 {
+  width: 138vw;
+  height: 82vh;
+  background: linear-gradient(180deg, rgba(64, 29, 32, 0.42), rgba(32, 14, 18, 0.65));
+}
+
+.tier-3 {
+  width: 118vw;
+  height: 67vh;
+  background: linear-gradient(180deg, rgba(84, 34, 29, 0.48), rgba(38, 16, 16, 0.7));
+  border-top-color: rgba(250, 212, 128, 0.2);
+}
+
+.tier-2 {
+  width: 98vw;
+  height: 52vh;
+  background: linear-gradient(180deg, rgba(108, 43, 30, 0.48), rgba(44, 19, 15, 0.74));
+  border-top-color: rgba(250, 212, 128, 0.24);
+}
+
+.tier-1 {
+  width: 78vw;
+  height: 36vh;
+  background: linear-gradient(180deg, rgba(130, 56, 32, 0.42), rgba(46, 20, 14, 0.8));
+  border-top-color: rgba(250, 218, 138, 0.3);
+}
+
+/* Pulsing acoustic resonance rings radiating from behind the abacus */
+.resonance-rings {
+  position: absolute;
+  left: 50%;
+  top: 52%;
+  transform: translate(-50%, -50%);
+  width: 900px;
+  height: 900px;
+}
+
+.ring {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  border-radius: 50%;
+  border: 1.5px solid rgba(248, 214, 130, 0.14);
+  animation: resonancePulse 9s ease-in-out infinite;
+}
+
+.ring.r1 { width: 420px; height: 420px; animation-delay: 0s; }
+.ring.r2 { width: 620px; height: 620px; animation-delay: 3s; border-color: rgba(240, 170, 88, 0.11); }
+.ring.r3 { width: 820px; height: 820px; animation-delay: 6s; border-color: rgba(212, 118, 62, 0.08); }
+
+@keyframes resonancePulse {
+  0%, 100% { transform: scale(0.96); opacity: 0.45; }
+  50% { transform: scale(1.04); opacity: 0.9; }
+}
+
+/* Delicate sweeping musical staff lines */
+.staff-backdrop {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 12%;
+  height: 360px;
+  opacity: 0.5;
+}
+
+.staff-backdrop svg {
+  width: 100%;
+  height: 100%;
+}
+
+.staff-lines path {
+  stroke: rgba(250, 222, 152, 0.2);
+  stroke-width: 1.4;
+}
+
+.staff-secondary path {
+  stroke: rgba(235, 162, 92, 0.14);
+  stroke-dasharray: 10 8;
+}
+
+/* Flanking acoustic pillars, hanging brass chimes & percussion silhouettes */
+.wing {
+  position: absolute;
+  top: 0;
+  bottom: 11vh;
+  width: 160px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.wing-left { left: 2%; }
+.wing-right { right: 2%; }
+
+.acoustic-pillar {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 44px;
+  border-radius: 6px;
+  background:
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 224, 170, 0.08) 0px,
+      rgba(255, 224, 170, 0.08) 3px,
+      rgba(0, 0, 0, 0.22) 3px,
+      rgba(0, 0, 0, 0.22) 9px
+    ),
+    linear-gradient(180deg, #4b2119 0%, #2b120e 65%, #1d0c09 100%);
+  border: 1px solid rgba(246, 210, 122, 0.22);
+  box-shadow: 0 0 36px rgba(0, 0, 0, 0.55);
+  opacity: 0.8;
+}
+
+.wing-left .acoustic-pillar { left: 10px; }
+.wing-right .acoustic-pillar { right: 10px; }
+
+.chime-rack {
+  position: relative;
+  z-index: 2;
+  margin-top: 22px;
+  padding: 6px 10px 0;
+  border-top: 4px solid #c99238;
+  border-radius: 4px;
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  opacity: 0.65;
+}
+
+.wing-left .chime-rack { margin-left: 56px; }
+.wing-right .chime-rack { margin-right: 56px; }
+
+.chime {
+  width: 8px;
+  border-radius: 2px 2px 6px 6px;
+  background: linear-gradient(90deg, #7d5418 0%, #fae08c 45%, #c78f32 72%, #5e3d10 100%);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
+  transform-origin: 50% 0%;
+  animation: chimeDrift 6s ease-in-out infinite alternate;
+}
+
+.chime.c1 { height: 112px; animation-delay: 0s; }
+.chime.c2 { height: 92px; animation-delay: 0.8s; }
+.chime.c3 { height: 74px; animation-delay: 1.6s; }
+.chime.c4 { height: 58px; animation-delay: 2.3s; }
+
+@keyframes chimeDrift {
+  from { transform: rotate(-1.4deg); }
+  to { transform: rotate(1.4deg); }
+}
+
+/* Soft stylized timpani / hand-drum silhouettes flanking the stage */
+.drum-silhouette {
+  position: relative;
+  z-index: 2;
+  margin-bottom: -14px;
+  opacity: 0.5;
+  border-radius: 18px 18px 46% 46% / 14px 14px 72% 72%;
+  border-top: 6px solid rgba(250, 218, 138, 0.45);
+  background: radial-gradient(circle at 50% 24%, #8d4323 0%, #441b12 58%, #1e0b08 100%);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
+}
+
+.drum-lg { width: 92px; height: 68px; margin-left: 42px; }
+.drum-sm { width: 76px; height: 58px; margin-right: 42px; }
+
+/* Ambient floating musical glyphs */
+.ambient-notes {
+  position: absolute;
+  inset: 0;
+}
+
+.anote {
+  position: absolute;
+  font-family: var(--font-display);
+  color: rgba(250, 220, 146, 0.22);
+  text-shadow: 0 0 14px rgba(240, 174, 72, 0.28);
+  animation: noteFloat 11s ease-in-out infinite;
+}
+
+.n1 { left: 11%; top: 28%; font-size: 3.1rem; animation-duration: 13s; }
+.n2 { left: 19%; top: 62%; font-size: 2.1rem; animation-duration: 10s; animation-delay: 1.5s; }
+.n3 { left: 26%; top: 18%; font-size: 1.9rem; animation-duration: 12s; animation-delay: 3s; }
+.n4 { right: 23%; top: 16%; font-size: 2.0rem; animation-duration: 11s; animation-delay: 0.7s; }
+.n5 { right: 15%; top: 56%; font-size: 2.4rem; animation-duration: 14s; animation-delay: 2.2s; }
+.n6 { right: 10%; top: 30%; font-size: 3.0rem; animation-duration: 15s; animation-delay: 4s; }
+
+@keyframes noteFloat {
+  0%, 100% { transform: translateY(0) rotate(-4deg); opacity: 0.16; }
+  50% { transform: translateY(-18px) rotate(5deg); opacity: 0.34; }
+}
+
+/* Curved wooden amphitheater stage deck */
+.stage-deck {
+  position: absolute;
+  left: -8vw;
+  right: -8vw;
+  bottom: -2vh;
+  height: 18vh;
+  border-radius: 50% 50% 0 0 / 48% 48% 0 0;
+  background:
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 210, 150, 0.04) 0px,
+      rgba(255, 210, 150, 0.04) 2px,
+      rgba(0, 0, 0, 0.18) 2px,
+      rgba(0, 0, 0, 0.18) 38px
+    ),
+    linear-gradient(180deg, #5d2b1b 0%, #31150e 42%, #180907 100%);
+  border-top: 3px solid rgba(246, 206, 118, 0.42);
+  box-shadow: 0 -16px 46px rgba(242, 154, 68, 0.18), inset 0 12px 26px rgba(255, 212, 134, 0.1);
+}
+
+.stage-apron-glow {
+  position: absolute;
+  left: 50%;
+  top: -12px;
+  transform: translateX(-50%);
+  width: 68vw;
+  max-width: 780px;
+  height: 36px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(250, 210, 120, 0.35), transparent 72%);
+}
+
+/* ==========================================================================
+   Main Application Shell
+   ========================================================================== */
+.app-shell {
+  position: relative;
+  z-index: 2;
+  min-height: 100vh;
+  max-width: 1060px;
+  margin: 0 auto;
+  padding: 18px 22px 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* Marquee Glass-Walnut Header */
 .game-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 14px;
+  background: var(--glass-walnut);
+  border: 1px solid var(--glass-border);
+  border-radius: 18px;
+  padding: 12px 18px;
+  backdrop-filter: blur(10px);
+  box-shadow: 0 12px 32px rgba(10, 3, 4, 0.42), inset 0 1px 0 rgba(255, 236, 184, 0.14);
 }
 
 .brand {
@@ -88,12 +452,12 @@ body {
 }
 
 .brand-mark {
-  width: 44px;
-  height: 44px;
-  border-radius: 12px;
-  background: linear-gradient(145deg, var(--walnut-light), var(--walnut-dark));
+  width: 46px;
+  height: 46px;
+  border-radius: 13px;
+  background: linear-gradient(145deg, #6e2d1e, #25100c);
   border: 2px solid var(--brass-mid);
-  box-shadow: 0 6px 14px rgba(44, 26, 17, 0.25), inset 0 1px 0 rgba(255, 236, 184, 0.35);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 236, 184, 0.4);
   display: flex;
   align-items: flex-end;
   justify-content: center;
@@ -104,28 +468,31 @@ body {
 .brand-mark .mini-bar {
   width: 7px;
   border-radius: 3px 3px 2px 2px;
-  background: linear-gradient(180deg, #f4cf7a, #c97f36);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45);
 }
 
-.brand-mark .b1 { height: 28px; background: linear-gradient(180deg, #b85b35, #702d1b); }
-.brand-mark .b2 { height: 21px; background: linear-gradient(180deg, #d8833e, #8f471e); }
-.brand-mark .b3 { height: 15px; background: linear-gradient(180deg, #f4cf7a, #b87e28); }
+.brand-mark .b1 { height: 28px; background: linear-gradient(180deg, #b8442a, #6c2017); }
+.brand-mark .b2 { height: 21px; background: linear-gradient(180deg, #e07d34, #8c3e1a); }
+.brand-mark .b3 { height: 15px; background: linear-gradient(180deg, #fae08c, #bf8324); }
 
 .brand-text h1 {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 1.5rem;
+  font-size: 1.56rem;
   font-weight: 700;
-  letter-spacing: -0.01em;
-  color: var(--walnut-dark);
+  letter-spacing: 0.01em;
+  background: linear-gradient(180deg, #fff5d8 0%, #f0c36a 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
   line-height: 1.1;
+  text-shadow: 0 2px 12px rgba(235, 162, 62, 0.2);
 }
 
 .brand-text .subtitle {
-  margin: 2px 0 0;
-  font-size: 0.78rem;
-  color: var(--ink-soft);
+  margin: 3px 0 0;
+  font-size: 0.77rem;
+  color: var(--ivory-soft);
 }
 
 .header-stats {
@@ -135,30 +502,29 @@ body {
 }
 
 .stat-pill {
-  background: rgba(255, 250, 240, 0.78);
-  border: 1px solid rgba(110, 69, 45, 0.22);
+  background: linear-gradient(180deg, rgba(64, 28, 22, 0.85), rgba(32, 14, 12, 0.9));
+  border: 1px solid rgba(246, 210, 122, 0.26);
   border-radius: 12px;
-  padding: 6px 13px;
+  padding: 6px 14px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  min-width: 74px;
-  box-shadow: 0 2px 6px rgba(44, 26, 17, 0.06);
-  backdrop-filter: blur(4px);
+  min-width: 78px;
+  box-shadow: inset 0 1px 0 rgba(255, 232, 178, 0.14), 0 4px 10px rgba(0, 0, 0, 0.28);
 }
 
 .stat-label {
-  font-size: 0.65rem;
+  font-size: 0.62rem;
   text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--ink-soft);
-  font-weight: 600;
+  letter-spacing: 0.1em;
+  color: rgba(250, 218, 138, 0.72);
+  font-weight: 700;
 }
 
 .stat-value {
-  font-size: 1rem;
+  font-size: 1.02rem;
   font-weight: 700;
-  color: var(--walnut-dark);
+  color: var(--ivory);
   font-variant-numeric: tabular-nums;
 }
 
@@ -170,9 +536,9 @@ body {
 
 .icon-btn {
   appearance: none;
-  border: 1px solid rgba(110, 69, 45, 0.25);
-  background: linear-gradient(180deg, #fffaf1, #efe3ce);
-  color: var(--walnut-dark);
+  border: 1px solid rgba(246, 210, 122, 0.3);
+  background: linear-gradient(180deg, rgba(96, 44, 30, 0.9), rgba(48, 21, 16, 0.95));
+  color: var(--ivory);
   height: 38px;
   min-width: 38px;
   padding: 0 10px;
@@ -184,77 +550,87 @@ body {
   font-size: 0.84rem;
   font-weight: 600;
   cursor: pointer;
-  box-shadow: 0 2px 5px rgba(44, 26, 17, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.75);
-  transition: transform 0.14s ease, box-shadow 0.14s ease, background 0.14s ease, border-color 0.14s ease;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 232, 184, 0.2);
+  transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease, filter 0.14s ease;
 }
 
 .icon-btn:hover:not(:disabled) {
   transform: translateY(-1px);
-  border-color: var(--brass-mid);
-  box-shadow: 0 4px 10px rgba(44, 26, 17, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  border-color: var(--brass-bright);
+  filter: brightness(1.14);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.42), 0 0 14px rgba(246, 210, 122, 0.22);
 }
 
 .icon-btn:active:not(:disabled) {
   transform: translateY(1px);
-  box-shadow: 0 1px 2px rgba(44, 26, 17, 0.16);
 }
 
 .icon-btn:disabled {
-  opacity: 0.42;
+  opacity: 0.38;
   cursor: not-allowed;
 }
 
 #btn-play-chord {
-  background: linear-gradient(180deg, #f8d884, #d9a043);
-  border-color: #9e6e22;
-  color: #3a2107;
-  padding: 0 14px;
+  background: linear-gradient(180deg, #fae298 0%, #d49432 100%);
+  border-color: #ffe9ad;
+  color: #341805;
+  padding: 0 15px;
+  font-weight: 700;
+  box-shadow: 0 4px 16px rgba(224, 152, 52, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.6);
 }
 
 #btn-play-chord:hover:not(:disabled) {
-  background: linear-gradient(180deg, #fce29a, #e2ab4f);
+  filter: brightness(1.06);
+  box-shadow: 0 6px 20px rgba(240, 178, 66, 0.55);
 }
 
 #btn-sound .icon-sound-off { display: none; }
 #btn-sound.muted .icon-sound-on { display: none; }
 #btn-sound.muted .icon-sound-off { display: block; }
 
-/* Level intro banner */
+/* Conductor's Cue Banner */
 .level-banner {
   display: flex;
   align-items: center;
   justify-content: center;
   flex-wrap: wrap;
   gap: 10px;
-  background: rgba(255, 250, 240, 0.65);
-  border: 1px solid rgba(110, 69, 45, 0.16);
-  border-radius: 12px;
-  padding: 8px 16px;
-  font-size: 0.88rem;
+  align-self: center;
+  background: rgba(34, 16, 13, 0.66);
+  border: 1px solid rgba(246, 210, 122, 0.22);
+  border-radius: 999px;
+  padding: 7px 20px;
+  font-size: 0.87rem;
+  backdrop-filter: blur(8px);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.26);
 }
 
 .level-title {
   font-family: var(--font-display);
   font-weight: 700;
-  color: var(--walnut-dark);
+  color: var(--brass-bright);
+  letter-spacing: 0.02em;
 }
 
 .level-tip {
-  color: var(--ink-soft);
+  color: var(--ivory-soft);
 }
 
 .mode-badge {
-  background: linear-gradient(135deg, #2d6f5a, #1d4a3c);
+  background: linear-gradient(135deg, #2d8a6d, #1b5241);
   color: #e9fff5;
-  font-size: 0.7rem;
+  border: 1px solid rgba(114, 240, 190, 0.45);
+  font-size: 0.68rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  padding: 3px 9px;
+  padding: 3px 10px;
   border-radius: 999px;
 }
 
-/* Main Stage & Handcrafted Abacus Frame */
+/* ==========================================================================
+   Centerpiece Marimba Abacus Frame on the Amphitheater Stage
+   ========================================================================== */
 .stage-wrap {
   flex: 1;
   display: flex;
@@ -266,56 +642,70 @@ body {
 
 .abacus-frame {
   position: relative;
-  padding: 34px 28px 20px;
+  padding: 36px 30px 22px;
   border-radius: var(--radius-lg);
   background:
     repeating-linear-gradient(
       90deg,
-      rgba(255, 224, 185, 0.04) 0px,
-      rgba(255, 224, 185, 0.04) 3px,
-      rgba(0, 0, 0, 0.05) 3px,
-      rgba(0, 0, 0, 0.05) 7px
+      rgba(255, 224, 180, 0.045) 0px,
+      rgba(255, 224, 180, 0.045) 3px,
+      rgba(0, 0, 0, 0.07) 3px,
+      rgba(0, 0, 0, 0.07) 8px
     ),
-    linear-gradient(145deg, #623b24 0%, #3d2315 55%, #2b180e 100%);
-  border: 3px solid #8a5a38;
+    linear-gradient(145deg, #743622 0%, #431d13 52%, #24100b 100%);
+  border: 3px solid #a86d3d;
   box-shadow:
-    var(--shadow-lg),
-    inset 0 2px 0 rgba(255, 226, 178, 0.28),
-    inset 0 -4px 10px rgba(0, 0, 0, 0.45);
+    var(--shadow-stage),
+    inset 0 2px 0 rgba(255, 228, 178, 0.34),
+    inset 0 -5px 14px rgba(0, 0, 0, 0.52);
   transition: transform 0.3s ease;
   max-width: 100%;
 }
 
+/* Subtle warm brass trim hairline inset inside the rosewood frame */
+.abacus-frame::before {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  border-radius: 18px;
+  border: 1px solid rgba(250, 218, 138, 0.22);
+  pointer-events: none;
+  z-index: 4;
+}
+
 .abacus-frame.celebrating {
-  animation: frameCelebrate 0.8s ease-out;
+  animation: frameCelebrate 0.85s ease-out;
 }
 
 @keyframes frameCelebrate {
   0% { transform: scale(1); }
-  25% { transform: scale(1.015); box-shadow: 0 0 0 6px rgba(244, 210, 122, 0.45), var(--shadow-lg); }
+  25% {
+    transform: scale(1.016);
+    box-shadow: 0 0 0 8px rgba(250, 218, 138, 0.42), 0 0 90px rgba(78, 227, 166, 0.35), var(--shadow-stage);
+  }
   60% { transform: scale(1.005); }
   100% { transform: scale(1); }
 }
 
-/* Brass corner rivets */
+/* Burnished brass corner rivets */
 .corner-rivet {
   position: absolute;
-  width: 13px;
-  height: 13px;
+  width: 14px;
+  height: 14px;
   border-radius: 50%;
-  background: radial-gradient(circle at 32% 30%, #fff2c2, #d4a144 55%, #6d4c16 100%);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.6), inset 0 1px 1px rgba(255, 255, 255, 0.5);
+  background: radial-gradient(circle at 32% 30%, #fff4ca, #d8a242 54%, #6a4612 100%);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.65), inset 0 1px 1px rgba(255, 255, 255, 0.6);
   z-index: 6;
 }
-.corner-rivet.tl { top: 11px; left: 11px; }
-.corner-rivet.tr { top: 11px; right: 11px; }
-.corner-rivet.bl { bottom: 11px; left: 11px; }
-.corner-rivet.br { bottom: 11px; right: 11px; }
+.corner-rivet.tl { top: 12px; left: 12px; }
+.corner-rivet.tr { top: 12px; right: 12px; }
+.corner-rivet.bl { bottom: 12px; left: 12px; }
+.corner-rivet.br { bottom: 12px; right: 12px; }
 
 /* Decorative sweeping mallet rail along the top of the frame */
 .frame-top-rail {
   position: absolute;
-  top: 10px;
+  top: 11px;
   left: 36px;
   right: 36px;
   height: 16px;
@@ -329,8 +719,8 @@ body {
   width: 100%;
   height: 5px;
   border-radius: 99px;
-  background: linear-gradient(180deg, #1b0e08, #4d3020);
-  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.8), 0 1px 0 rgba(255, 224, 178, 0.16);
+  background: linear-gradient(180deg, #160906, #52291c);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.85), 0 1px 0 rgba(255, 224, 178, 0.22);
 }
 
 .mallet-runner {
@@ -354,37 +744,37 @@ body {
   width: 4px;
   height: 18px;
   border-radius: 2px;
-  background: linear-gradient(90deg, #a87b4b, #f0d39f, #8c6034);
+  background: linear-gradient(90deg, #a87b4b, #f6dca8, #8c6034);
   transform: translateY(-4px);
 }
 
 .mallet-head {
-  width: 20px;
-  height: 20px;
+  width: 22px;
+  height: 22px;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #fff6d2, #f0b84e 55%, #9a6016 100%);
-  box-shadow: 0 0 18px rgba(247, 204, 102, 0.9), 0 3px 6px rgba(0, 0, 0, 0.45);
+  background: radial-gradient(circle at 35% 30%, #fff8dc, #f6bc4f 55%, #9a5d14 100%);
+  box-shadow: 0 0 22px rgba(250, 210, 106, 0.95), 0 3px 6px rgba(0, 0, 0, 0.5);
   margin-top: -6px;
 }
 
-/* Inner recessed board well */
+/* Inner acoustic well holding marimba bars & abacus grid */
 .board-viewport {
   position: relative;
   padding: 20px 18px 18px;
-  border-radius: 14px;
+  border-radius: 15px;
   background:
-    radial-gradient(ellipse at 50% 0%, rgba(120, 74, 42, 0.25), transparent 65%),
-    linear-gradient(180deg, #1b100a 0%, #24150d 100%);
+    radial-gradient(ellipse at 50% 6%, rgba(162, 82, 42, 0.22), transparent 64%),
+    linear-gradient(180deg, #160a08 0%, #21100b 100%);
   box-shadow:
-    inset 0 8px 22px rgba(0, 0, 0, 0.65),
-    inset 0 0 0 1px rgba(244, 210, 122, 0.16),
-    0 1px 0 rgba(255, 224, 178, 0.15);
+    inset 0 10px 26px rgba(0, 0, 0, 0.72),
+    inset 0 0 0 1px rgba(250, 218, 138, 0.18),
+    0 1px 0 rgba(255, 224, 178, 0.16);
   overflow: visible;
   user-select: none;
   touch-action: manipulation;
 }
 
-/* Vertical graduated marimba bars behind bead columns */
+/* Graduated rosewood → padauk → amber → honey-maple marimba bars */
 .marimba-bars-layer {
   position: absolute;
   inset: 0;
@@ -394,11 +784,11 @@ body {
 
 .marimba-bar {
   position: absolute;
-  border-radius: 10px 10px 6px 6px;
+  border-radius: 11px 11px 7px 7px;
   box-shadow:
-    inset 0 2px 0 rgba(255, 232, 194, 0.28),
-    inset 0 -8px 14px rgba(0, 0, 0, 0.35),
-    0 6px 14px rgba(0, 0, 0, 0.45);
+    inset 0 2px 0 rgba(255, 236, 200, 0.34),
+    inset 0 -10px 16px rgba(0, 0, 0, 0.38),
+    0 8px 16px rgba(0, 0, 0, 0.5);
   transition: filter 0.14s ease, transform 0.14s ease;
   overflow: hidden;
 }
@@ -410,15 +800,14 @@ body {
   background:
     repeating-linear-gradient(
       90deg,
-      rgba(255, 255, 255, 0.045) 0px,
-      rgba(255, 255, 255, 0.045) 2px,
-      rgba(0, 0, 0, 0.05) 2px,
-      rgba(0, 0, 0, 0.05) 8px
+      rgba(255, 255, 255, 0.05) 0px,
+      rgba(255, 255, 255, 0.05) 2px,
+      rgba(0, 0, 0, 0.06) 2px,
+      rgba(0, 0, 0, 0.06) 8px
     );
 }
 
 .marimba-bar::after {
-  /* Small brass mounting pins at top & bottom of each wooden bar */
   content: "";
   position: absolute;
   left: 50%;
@@ -427,33 +816,33 @@ body {
   height: 6px;
   transform: translateX(-50%);
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #fff0bc, #b88732);
-  opacity: 0.7;
+  background: radial-gradient(circle at 35% 30%, #fff2c2, #c48e30);
+  opacity: 0.78;
 }
 
-.marimba-bar.bar-c0 { background: linear-gradient(180deg, #6b3022 0%, #4d2015 100%); }
-.marimba-bar.bar-c1 { background: linear-gradient(180deg, #7f3d23 0%, #592716 100%); }
-.marimba-bar.bar-c2 { background: linear-gradient(180deg, #965025 0%, #683318 100%); }
-.marimba-bar.bar-c3 { background: linear-gradient(180deg, #ad692a 0%, #78441a 100%); }
-.marimba-bar.bar-c4 { background: linear-gradient(180deg, #bf8333 0%, #86561c 100%); }
+.marimba-bar.bar-c0 { background: linear-gradient(180deg, #7d2824 0%, #4b1512 100%); }
+.marimba-bar.bar-c1 { background: linear-gradient(180deg, #9c3b24 0%, #612013 100%); }
+.marimba-bar.bar-c2 { background: linear-gradient(180deg, #bc5a26 0%, #783315 100%); }
+.marimba-bar.bar-c3 { background: linear-gradient(180deg, #d4822c 0%, #8c4c17 100%); }
+.marimba-bar.bar-c4 { background: linear-gradient(180deg, #e5ab42 0%, #9c6a1b 100%); }
 
 .marimba-bar.struck {
   animation: barVibrate 0.34s ease-out;
-  filter: brightness(1.32) saturate(1.15);
+  filter: brightness(1.36) saturate(1.18);
 }
 
 .marimba-bar.col-matched {
   box-shadow:
-    inset 0 2px 0 rgba(168, 255, 217, 0.45),
-    0 0 18px rgba(70, 195, 141, 0.35),
-    0 6px 14px rgba(0, 0, 0, 0.45);
+    inset 0 2px 0 rgba(176, 255, 224, 0.55),
+    0 0 22px rgba(78, 227, 166, 0.42),
+    0 8px 16px rgba(0, 0, 0, 0.5);
 }
 
 @keyframes barVibrate {
-  0% { transform: scaleX(1.03) scaleY(0.985); }
-  25% { transform: scaleX(0.985) scaleY(1.01); }
-  50% { transform: scaleX(1.015) scaleY(0.995); }
-  75% { transform: scaleX(0.995) scaleY(1.003); }
+  0% { transform: scaleX(1.032) scaleY(0.985); }
+  25% { transform: scaleX(0.982) scaleY(1.012); }
+  50% { transform: scaleX(1.016) scaleY(0.995); }
+  75% { transform: scaleX(0.994) scaleY(1.003); }
   100% { transform: scaleX(1) scaleY(1); }
 }
 
@@ -470,15 +859,15 @@ body {
 
 .twin-link-glow {
   fill: none;
-  stroke: rgba(255, 214, 102, 0.28);
-  stroke-width: 8;
+  stroke: rgba(255, 218, 108, 0.32);
+  stroke-width: 9;
   stroke-linecap: round;
 }
 
 .twin-link-line {
   fill: none;
-  stroke: #f5d277;
-  stroke-width: 2.5;
+  stroke: #fae08c;
+  stroke-width: 2.6;
   stroke-dasharray: 6 5;
   stroke-linecap: round;
   animation: linkDash 1.8s linear infinite;
@@ -525,7 +914,7 @@ body {
   inset: -4px;
   border-radius: 14px;
   border: 2px solid var(--brass-bright);
-  box-shadow: 0 0 12px rgba(244, 210, 122, 0.55);
+  box-shadow: 0 0 14px rgba(250, 224, 140, 0.65);
   opacity: 0;
   transform: scale(0.95);
   transition: opacity 0.14s ease, transform 0.14s ease;
@@ -541,8 +930,8 @@ body {
   width: 5px;
   transform: translateX(-50%);
   border-radius: 99px;
-  background: linear-gradient(90deg, #6d4c1b 0%, #f5d688 45%, #c9973e 65%, #5c3e14 100%);
-  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.65);
+  background: linear-gradient(90deg, #634214 0%, #fae094 46%, #c89132 68%, #543710 100%);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.7);
   pointer-events: none;
 }
 
@@ -554,18 +943,17 @@ body {
   top: 10px;
   height: 5px;
   border-radius: 99px;
-  background: linear-gradient(180deg, #ffe7a8 0%, #c9973e 55%, #6e4c17 100%);
+  background: linear-gradient(180deg, #ffeab0 0%, #ca9436 55%, #6a4814 100%);
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.6);
   pointer-events: none;
   transition: box-shadow 0.2s ease, background 0.2s ease;
 }
 
 .bead-cell.is-active .bead-beam {
-  background: linear-gradient(180deg, #fff5d1 0%, #f4c65e 55%, #a87420 100%);
-  box-shadow: 0 0 12px rgba(244, 210, 122, 0.75), 0 2px 4px rgba(0, 0, 0, 0.5);
+  background: linear-gradient(180deg, #fff7d8 0%, #f8ca5e 55%, #a87018 100%);
+  box-shadow: 0 0 14px rgba(250, 218, 126, 0.85), 0 2px 4px rgba(0, 0, 0, 0.5);
 }
 
-/* Subtle bottom wooden rest bar */
 .bead-rest-rail {
   position: absolute;
   left: 16px;
@@ -573,7 +961,7 @@ body {
   bottom: 6px;
   height: 3px;
   border-radius: 99px;
-  background: rgba(244, 210, 122, 0.22);
+  background: rgba(250, 218, 138, 0.24);
   pointer-events: none;
 }
 
@@ -589,9 +977,8 @@ body {
   font-family: var(--font-display);
   font-size: 1.35rem;
   font-weight: 700;
-  color: #fff6e5;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.65);
-  /* Default: Resting at bottom of wire */
+  color: #fff8e8;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7);
   transform: translateY(18px) scale(0.95);
   transition:
     transform 0.26s cubic-bezier(0.34, 1.56, 0.64, 1),
@@ -601,7 +988,6 @@ body {
   pointer-events: none;
 }
 
-/* Glossy wooden ridge across the bead */
 .bead::before {
   content: "";
   position: absolute;
@@ -610,11 +996,10 @@ body {
   right: 12px;
   height: 11px;
   border-radius: 50%;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.42), rgba(255, 255, 255, 0.04));
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.45), rgba(255, 255, 255, 0.04));
   pointer-events: none;
 }
 
-/* Subtle horizontal equator crease like a carved soroban bead */
 .bead::after {
   content: "";
   position: absolute;
@@ -623,7 +1008,7 @@ body {
   top: 50%;
   height: 2px;
   transform: translateY(-50%);
-  background: rgba(0, 0, 0, 0.14);
+  background: rgba(0, 0, 0, 0.16);
   border-radius: 2px;
   pointer-events: none;
 }
@@ -634,60 +1019,58 @@ body {
   line-height: 1;
 }
 
-/* Value-based wood palettes (Resting = deeper muted wood, Active = rich warm glowing wood) */
+/* Marimba-toned wood bead palettes */
 .bead-cell.val-1 .bead {
-  background: radial-gradient(circle at 38% 28%, #c9a176, #8f633d 62%, #59381f 100%);
-  box-shadow: 0 6px 10px rgba(0, 0, 0, 0.5), inset 0 -4px 8px rgba(0, 0, 0, 0.35), inset 0 2px 3px rgba(255, 232, 194, 0.28);
+  background: radial-gradient(circle at 38% 28%, #dfb27c, #9a6536 62%, #593518 100%);
+  box-shadow: 0 6px 12px rgba(0, 0, 0, 0.52), inset 0 -4px 8px rgba(0, 0, 0, 0.35), inset 0 2px 3px rgba(255, 236, 198, 0.3);
 }
 
 .bead-cell.val-2 .bead {
-  background: radial-gradient(circle at 38% 28%, #d28858, #99532b 62%, #5f2f16 100%);
-  box-shadow: 0 6px 10px rgba(0, 0, 0, 0.5), inset 0 -4px 8px rgba(0, 0, 0, 0.35), inset 0 2px 3px rgba(255, 218, 180, 0.25);
+  background: radial-gradient(circle at 38% 28%, #e48e4c, #a44d22 62%, #5e2812 100%);
+  box-shadow: 0 6px 12px rgba(0, 0, 0, 0.52), inset 0 -4px 8px rgba(0, 0, 0, 0.36), inset 0 2px 3px rgba(255, 224, 184, 0.28);
 }
 
 .bead-cell.val-3 .bead {
-  background: radial-gradient(circle at 38% 28%, #bf6650, #8a3826 62%, #521d13 100%);
-  box-shadow: 0 6px 10px rgba(0, 0, 0, 0.5), inset 0 -4px 8px rgba(0, 0, 0, 0.38), inset 0 2px 3px rgba(255, 210, 195, 0.24);
+  background: radial-gradient(circle at 38% 28%, #d2624a, #942e21 62%, #4f150f 100%);
+  box-shadow: 0 6px 12px rgba(0, 0, 0, 0.54), inset 0 -4px 8px rgba(0, 0, 0, 0.4), inset 0 2px 3px rgba(255, 212, 195, 0.25);
 }
 
 .bead-cell.val-4 .bead {
-  background: radial-gradient(circle at 38% 28%, #8f749c, #5d436b 62%, #372440 100%);
-  box-shadow: 0 6px 10px rgba(0, 0, 0, 0.5), inset 0 -4px 8px rgba(0, 0, 0, 0.4), inset 0 2px 3px rgba(235, 215, 250, 0.25);
+  background: radial-gradient(circle at 38% 28%, #9f70a8, #633c70 62%, #361e3e 100%);
+  box-shadow: 0 6px 12px rgba(0, 0, 0, 0.54), inset 0 -4px 8px rgba(0, 0, 0, 0.42), inset 0 2px 3px rgba(240, 215, 255, 0.26);
 }
 
 /* Special Brass Heaven Bead (5) */
 .bead-cell.val-5 .bead {
-  background: radial-gradient(circle at 35% 26%, #fff3b8, #d99f36 55%, #7c5110 100%);
-  color: #341d04;
-  text-shadow: 0 1px 0 rgba(255, 248, 214, 0.65);
-  border: 2px solid #ffe28a;
-  box-shadow: 0 6px 12px rgba(0, 0, 0, 0.55), inset 0 -4px 8px rgba(102, 62, 10, 0.45);
+  background: radial-gradient(circle at 35% 26%, #fff5be, #e0a436 55%, #7c4d0d 100%);
+  color: #341b03;
+  text-shadow: 0 1px 0 rgba(255, 250, 218, 0.7);
+  border: 2px solid #ffe794;
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.58), inset 0 -4px 8px rgba(102, 58, 8, 0.45);
 }
 
-/* Resting dims slightly so Active reads INSTANTLY */
 .bead-cell:not(.is-active) .bead {
   filter: saturate(0.72) brightness(0.74);
 }
 
 .bead-cell:hover:not(.is-pinned) .bead {
-  filter: brightness(1.06) saturate(1.05);
+  filter: brightness(1.08) saturate(1.08);
 }
 
 .bead-cell.is-active .bead {
   transform: translateY(-10px) scale(1.04);
-  filter: brightness(1.14) saturate(1.12);
+  filter: brightness(1.16) saturate(1.14);
   box-shadow:
-    0 12px 18px rgba(0, 0, 0, 0.5),
-    0 0 18px rgba(244, 210, 122, 0.48),
-    inset 0 -4px 8px rgba(0, 0, 0, 0.28),
-    inset 0 2px 4px rgba(255, 244, 214, 0.55);
+    0 12px 20px rgba(0, 0, 0, 0.52),
+    0 0 20px rgba(250, 214, 122, 0.52),
+    inset 0 -4px 8px rgba(0, 0, 0, 0.26),
+    inset 0 2px 4px rgba(255, 246, 218, 0.6);
 }
 
 .bead-cell.dragging .bead {
   transition: none;
 }
 
-/* Pinned Anchor Bead indicator */
 .bead-cell.is-pinned {
   cursor: not-allowed;
 }
@@ -699,18 +1082,17 @@ body {
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  background: linear-gradient(145deg, #fff0be, #c9973e);
-  border: 1px solid #5d3f12;
-  color: #3a2308;
+  background: linear-gradient(145deg, #fff2c4, #ce9738);
+  border: 1px solid #593b10;
+  color: #3a2206;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.55);
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.6);
   z-index: 4;
   pointer-events: none;
 }
 
-/* Harmonic Twin indicator dot */
 .twin-badge {
   position: absolute;
   top: 2px;
@@ -718,23 +1100,22 @@ body {
   width: 14px;
   height: 14px;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #fff7d6, #f5bd42);
-  border: 2px solid #47280d;
-  box-shadow: 0 0 8px rgba(245, 189, 66, 0.8);
+  background: radial-gradient(circle at 35% 30%, #fff8d8, #f7bf42);
+  border: 2px solid #47260b;
+  box-shadow: 0 0 10px rgba(247, 191, 66, 0.85);
   z-index: 4;
   pointer-events: none;
 }
 
-/* Hint pulse animation */
 .bead-cell.hint-pulse .bead-focus-ring {
   opacity: 1;
-  border-color: #6ff7bd;
-  box-shadow: 0 0 22px rgba(111, 247, 189, 0.9);
+  border-color: #74ffca;
+  box-shadow: 0 0 24px rgba(116, 255, 202, 0.95);
   animation: hintPulse 0.9s ease-in-out infinite alternate;
 }
 
 @keyframes hintPulse {
-  from { transform: scale(0.96); opacity: 0.65; }
+  from { transform: scale(0.96); opacity: 0.68; }
   to { transform: scale(1.06); opacity: 1; }
 }
 
@@ -753,9 +1134,9 @@ body {
   width: var(--target-w);
   height: 76px;
   border-radius: 14px;
-  background: linear-gradient(155deg, #3c2618, #24150c);
-  border: 2px solid rgba(201, 151, 62, 0.5);
-  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.5), 0 4px 10px rgba(0, 0, 0, 0.35);
+  background: linear-gradient(155deg, #472318, #24110c);
+  border: 2px solid rgba(224, 168, 66, 0.56);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.5), 0 4px 12px rgba(0, 0, 0, 0.38);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -766,7 +1147,6 @@ body {
 }
 
 .row-target::before {
-  /* Small horizontal brass tab connecting medallion to row */
   content: "";
   position: absolute;
   left: -10px;
@@ -775,7 +1155,7 @@ body {
   height: 4px;
   transform: translateY(-50%);
   border-radius: 2px;
-  background: linear-gradient(90deg, #6e4c1b, #e8be63);
+  background: linear-gradient(90deg, #6e4c1b, #f0c464);
 }
 
 /* Column Resonator Tube Badges (Bottom Side) */
@@ -783,13 +1163,13 @@ body {
   width: var(--cell-w);
   height: 82px;
   border-radius: 8px 8px 22px 22px;
-  background: linear-gradient(180deg, #3e2817 0%, #24160d 65%, #190f09 100%);
-  border: 2px solid rgba(201, 151, 62, 0.55);
-  border-top: 4px solid #c9973e;
+  background: linear-gradient(180deg, #4c2718 0%, #26120c 65%, #180b08 100%);
+  border: 2px solid rgba(224, 168, 66, 0.6);
+  border-top: 4px solid #dca13c;
   box-shadow:
-    inset 0 8px 12px rgba(0, 0, 0, 0.55),
-    inset 0 -3px 6px rgba(244, 210, 122, 0.14),
-    0 6px 12px rgba(0, 0, 0, 0.45);
+    inset 0 8px 12px rgba(0, 0, 0, 0.58),
+    inset 0 -3px 6px rgba(250, 218, 138, 0.16),
+    0 6px 14px rgba(0, 0, 0, 0.48);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -803,6 +1183,7 @@ body {
 .col-target:hover {
   transform: translateY(-2px);
   border-color: var(--brass-bright);
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.5), 0 0 14px rgba(250, 218, 138, 0.28);
 }
 
 .col-target:active {
@@ -820,7 +1201,7 @@ body {
 .target-current {
   font-size: 0.72rem;
   font-weight: 600;
-  color: rgba(251, 246, 236, 0.68);
+  color: rgba(253, 244, 227, 0.7);
   font-variant-numeric: tabular-nums;
 }
 
@@ -829,7 +1210,7 @@ body {
   bottom: 5px;
   font-size: 0.62rem;
   letter-spacing: 0.08em;
-  color: rgba(244, 210, 122, 0.58);
+  color: rgba(250, 218, 138, 0.64);
   font-weight: 700;
 }
 
@@ -837,7 +1218,7 @@ body {
   width: 54%;
   height: 4px;
   border-radius: 99px;
-  background: rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.13);
   overflow: hidden;
   margin-top: 2px;
 }
@@ -846,49 +1227,49 @@ body {
   height: 100%;
   width: 0%;
   border-radius: 99px;
-  background: linear-gradient(90deg, #c9973e, #f7d982);
+  background: linear-gradient(90deg, #cf9434, #fae08c);
   transition: width 0.24s cubic-bezier(0.22, 1, 0.36, 1), background 0.2s ease;
 }
 
-/* Match / Over states for both row medallions & column resonators */
+/* Match / Over states */
 .row-target.matched,
 .col-target.matched {
-  background: linear-gradient(155deg, #2b6b54, #1a4234);
+  background: linear-gradient(155deg, #27735a, #164033);
   border-color: var(--match-bright);
-  box-shadow: 0 0 18px var(--match-glow), inset 0 1px 0 rgba(180, 255, 224, 0.4);
+  box-shadow: 0 0 20px var(--match-glow), inset 0 1px 0 rgba(188, 255, 228, 0.45);
   animation: matchPop 0.34s ease-out;
 }
 
 .row-target.matched .target-num,
 .col-target.matched .target-num {
-  color: #dcfff0;
+  color: #e4fff3;
 }
 
 .row-target.matched .target-current,
 .col-target.matched .target-current {
-  color: #8af0c4;
+  color: #96f7cd;
 }
 
 .row-target.matched .target-meter-fill,
 .col-target.matched .target-meter-fill {
-  background: linear-gradient(90deg, #46c38d, #98f7cf);
+  background: linear-gradient(90deg, #4ee3a6, #a8fce0);
 }
 
 .row-target.over,
 .col-target.over {
-  background: linear-gradient(155deg, #6e2924, #401613);
+  background: linear-gradient(155deg, #7c2725, #421312);
   border-color: var(--over-bright);
-  box-shadow: 0 0 12px rgba(233, 106, 94, 0.35);
+  box-shadow: 0 0 14px rgba(242, 116, 102, 0.4);
 }
 
 .row-target.over .target-num,
 .col-target.over .target-num {
-  color: #ffd5d0;
+  color: #ffdbd6;
 }
 
 .row-target.over .target-current,
 .col-target.over .target-current {
-  color: #ff9c92;
+  color: #ffa59b;
 }
 
 .row-target.over .target-meter-fill,
@@ -908,7 +1289,7 @@ body {
   right: 7px;
   font-size: 0.72rem;
   font-weight: 800;
-  color: #93f7cc;
+  color: #9bfcd2;
   opacity: 0;
   transform: scale(0.6);
   transition: opacity 0.2s ease, transform 0.2s ease;
@@ -920,7 +1301,6 @@ body {
   transform: scale(1);
 }
 
-/* Corner tuning emblem (bottom-right of grid) */
 .grid-corner {
   width: var(--target-w);
   height: 76px;
@@ -929,7 +1309,7 @@ body {
   align-items: center;
   justify-content: center;
   gap: 2px;
-  color: rgba(244, 210, 122, 0.72);
+  color: rgba(250, 218, 138, 0.74);
   font-size: 0.66rem;
   text-transform: uppercase;
   letter-spacing: 0.08em;
@@ -961,7 +1341,7 @@ body {
   justify-content: center;
   flex-wrap: wrap;
   gap: 16px;
-  color: rgba(247, 232, 206, 0.78);
+  color: rgba(253, 240, 214, 0.82);
   font-size: 0.74rem;
 }
 
@@ -979,57 +1359,62 @@ body {
 }
 
 .active-swatch {
-  background: linear-gradient(135deg, #ffe399, #cf8335);
-  box-shadow: 0 0 8px rgba(244, 210, 122, 0.65);
+  background: linear-gradient(135deg, #ffe89e, #cf792e);
+  box-shadow: 0 0 8px rgba(250, 214, 122, 0.75);
 }
 
 .rest-swatch {
-  background: #61412b;
-  border: 1px solid rgba(255, 232, 194, 0.25);
+  background: #613523;
+  border: 1px solid rgba(255, 232, 194, 0.28);
 }
 
 .five-swatch {
-  background: linear-gradient(135deg, #fff4bd, #c98f28);
-  border: 1px solid #ffe591;
+  background: linear-gradient(135deg, #fff5bf, #cf9124);
+  border: 1px solid #ffe794;
 }
 
 .pinned-swatch {
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background: linear-gradient(145deg, #fff0be, #c9973e);
+  background: linear-gradient(145deg, #fff2c4, #ce9738);
 }
 
 .twin-swatch {
   width: 16px;
   height: 3px;
   border-radius: 2px;
-  background: repeating-linear-gradient(90deg, #f5d277 0 4px, transparent 4px 7px);
+  background: repeating-linear-gradient(90deg, #fae08c 0 4px, transparent 4px 7px);
 }
 
-/* Bottom controls row */
+/* Stage Footer Controls */
 .bottom-controls {
   width: 100%;
-  max-width: 720px;
+  max-width: 740px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 10px;
   font-size: 0.78rem;
-  color: var(--ink-soft);
+  color: var(--ivory-soft);
+  background: rgba(24, 11, 9, 0.62);
+  border: 1px solid rgba(246, 210, 122, 0.18);
+  border-radius: 14px;
+  padding: 8px 14px;
+  backdrop-filter: blur(8px);
 }
 
 .kbd-hint kbd {
   display: inline-block;
-  padding: 1px 5px;
+  padding: 1px 6px;
   border-radius: 5px;
-  background: rgba(255, 250, 240, 0.85);
-  border: 1px solid rgba(110, 69, 45, 0.25);
+  background: rgba(250, 218, 138, 0.14);
+  border: 1px solid rgba(250, 218, 138, 0.3);
   font-family: inherit;
-  font-size: 0.7rem;
+  font-size: 0.69rem;
   font-weight: 700;
-  color: var(--walnut-dark);
+  color: var(--brass-bright);
 }
 
 .quick-nav {
@@ -1040,34 +1425,36 @@ body {
 
 .text-btn {
   appearance: none;
-  border: 1px solid rgba(110, 69, 45, 0.22);
-  background: rgba(255, 250, 240, 0.72);
-  color: var(--walnut-dark);
-  padding: 6px 12px;
+  border: 1px solid rgba(246, 210, 122, 0.28);
+  background: linear-gradient(180deg, rgba(84, 38, 26, 0.88), rgba(44, 19, 14, 0.94));
+  color: var(--ivory);
+  padding: 6px 13px;
   border-radius: 8px;
   font-size: 0.78rem;
   font-weight: 600;
   cursor: pointer;
-  transition: background 0.14s ease, border-color 0.14s ease, transform 0.14s ease;
+  transition: border-color 0.14s ease, transform 0.14s ease, filter 0.14s ease;
 }
 
 .text-btn:hover:not(:disabled) {
-  background: #fff9ee;
-  border-color: var(--brass-mid);
+  border-color: var(--brass-bright);
+  filter: brightness(1.14);
   transform: translateY(-1px);
 }
 
 .text-btn:disabled {
-  opacity: 0.4;
+  opacity: 0.38;
   cursor: not-allowed;
 }
 
-/* Modals */
+/* ==========================================================================
+   Concert Program Modals (Victory & Level Selector)
+   ========================================================================== */
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(28, 16, 10, 0.58);
-  backdrop-filter: blur(4px);
+  background: rgba(14, 6, 8, 0.72);
+  backdrop-filter: blur(6px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1082,14 +1469,14 @@ body {
 }
 
 .modal-card {
-  background: linear-gradient(165deg, #fffaf0 0%, #f1e3ca 100%);
+  background: linear-gradient(165deg, #3c1b15 0%, #210e0b 100%);
   border: 2px solid var(--brass-mid);
   border-radius: 22px;
   padding: 26px 28px;
   max-width: 480px;
   width: 100%;
-  box-shadow: 0 28px 65px rgba(24, 12, 6, 0.42);
-  color: var(--walnut-dark);
+  box-shadow: 0 32px 72px rgba(6, 2, 3, 0.65), inset 0 1px 0 rgba(255, 232, 178, 0.22);
+  color: var(--ivory);
   animation: cardRise 0.26s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -1107,19 +1494,18 @@ body {
   display: flex;
   justify-content: center;
   gap: 10px;
-  font-size: 2.1rem;
+  font-size: 2.2rem;
   margin-bottom: 8px;
   line-height: 1;
 }
 
 .win-stars .star {
-  color: #d4c3a7;
-  transition: transform 0.3s ease;
+  color: rgba(250, 218, 138, 0.22);
 }
 
 .win-stars .star.lit {
-  color: #e6a32e;
-  text-shadow: 0 3px 12px rgba(230, 163, 46, 0.55);
+  color: #f8c64e;
+  text-shadow: 0 0 18px rgba(248, 198, 78, 0.72);
   animation: starPop 0.42s cubic-bezier(0.34, 1.56, 0.64, 1) both;
 }
 
@@ -1134,12 +1520,13 @@ body {
 .win-card h2 {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 1.85rem;
+  font-size: 1.9rem;
+  color: var(--brass-bright);
 }
 
 .win-subtitle {
   margin: 4px 0 18px;
-  color: var(--ink-soft);
+  color: var(--ivory-soft);
   font-size: 0.92rem;
 }
 
@@ -1151,8 +1538,8 @@ body {
 }
 
 .win-metric {
-  background: rgba(255, 255, 255, 0.58);
-  border: 1px solid rgba(110, 69, 45, 0.16);
+  background: rgba(255, 232, 184, 0.06);
+  border: 1px solid rgba(246, 210, 122, 0.2);
   border-radius: 12px;
   padding: 10px 8px;
   display: flex;
@@ -1161,10 +1548,10 @@ body {
 }
 
 .metric-label {
-  font-size: 0.68rem;
+  font-size: 0.66rem;
   text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--ink-soft);
+  letter-spacing: 0.09em;
+  color: rgba(250, 218, 138, 0.68);
   font-weight: 700;
 }
 
@@ -1172,6 +1559,7 @@ body {
   font-family: var(--font-display);
   font-size: 1.35rem;
   font-weight: 700;
+  color: var(--ivory);
 }
 
 .modal-actions {
@@ -1194,18 +1582,18 @@ body {
 }
 
 .primary-btn {
-  border: 1px solid #8a5e18;
-  background: linear-gradient(180deg, #f8d884, #d69c3e);
-  color: #361e05;
+  border: 1px solid #ffe9ad;
+  background: linear-gradient(180deg, #fae298, #d49432);
+  color: #341805;
   padding: 10px 20px;
   font-size: 0.92rem;
-  box-shadow: 0 4px 12px rgba(154, 102, 24, 0.35);
+  box-shadow: 0 4px 16px rgba(224, 152, 52, 0.4);
 }
 
 .secondary-btn {
-  border: 1px solid rgba(110, 69, 45, 0.3);
-  background: #fff8ea;
-  color: var(--walnut-dark);
+  border: 1px solid rgba(246, 210, 122, 0.34);
+  background: rgba(84, 38, 26, 0.72);
+  color: var(--ivory);
   padding: 10px 16px;
   font-size: 0.88rem;
 }
@@ -1214,7 +1602,7 @@ body {
 .secondary-btn:hover,
 .chip-btn:hover {
   transform: translateY(-1px);
-  filter: brightness(1.04);
+  filter: brightness(1.08);
 }
 
 .levels-card {
@@ -1231,14 +1619,15 @@ body {
 .modal-head h2 {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 1.45rem;
+  font-size: 1.48rem;
+  color: var(--brass-bright);
 }
 
 .close-btn {
   appearance: none;
-  border: none;
-  background: rgba(110, 69, 45, 0.12);
-  color: var(--walnut-dark);
+  border: 1px solid rgba(246, 210, 122, 0.28);
+  background: rgba(255, 232, 184, 0.08);
+  color: var(--ivory);
   width: 34px;
   height: 34px;
   border-radius: 50%;
@@ -1248,7 +1637,7 @@ body {
 }
 
 .close-btn:hover {
-  background: rgba(110, 69, 45, 0.24);
+  background: rgba(250, 218, 138, 0.2);
 }
 
 .levels-grid {
@@ -1260,8 +1649,8 @@ body {
 
 .level-tile {
   appearance: none;
-  border: 1px solid rgba(110, 69, 45, 0.25);
-  background: rgba(255, 255, 255, 0.7);
+  border: 1px solid rgba(246, 210, 122, 0.24);
+  background: rgba(255, 232, 184, 0.06);
   border-radius: 12px;
   padding: 10px 6px;
   display: flex;
@@ -1269,24 +1658,24 @@ body {
   align-items: center;
   gap: 2px;
   cursor: pointer;
-  color: var(--walnut-dark);
+  color: var(--ivory);
   transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease;
 }
 
 .level-tile:hover {
   transform: translateY(-2px);
-  border-color: var(--brass-mid);
-  background: #fffaf0;
+  border-color: var(--brass-bright);
+  background: rgba(250, 218, 138, 0.14);
 }
 
 .level-tile.current {
-  border: 2px solid #c9973e;
-  background: linear-gradient(165deg, #fff5d6, #f4dfae);
+  border: 2px solid var(--brass-bright);
+  background: linear-gradient(165deg, rgba(224, 152, 52, 0.3), rgba(84, 38, 22, 0.72));
 }
 
 .level-tile.solved {
-  border-color: #369c72;
-  background: linear-gradient(165deg, #eefaf4, #d6f0e4);
+  border-color: rgba(78, 227, 166, 0.65);
+  background: linear-gradient(165deg, rgba(39, 115, 90, 0.45), rgba(22, 64, 51, 0.6));
 }
 
 .tile-num {
@@ -1297,17 +1686,17 @@ body {
 
 .tile-size {
   font-size: 0.68rem;
-  color: var(--ink-soft);
+  color: var(--ivory-soft);
 }
 
 .tile-stars {
   font-size: 0.75rem;
-  color: #e2a232;
+  color: #f8c64e;
   min-height: 14px;
 }
 
 .endless-row {
-  border-top: 1px solid rgba(110, 69, 45, 0.16);
+  border-top: 1px solid rgba(246, 210, 122, 0.18);
   padding-top: 14px;
   display: flex;
   align-items: center;
@@ -1319,7 +1708,7 @@ body {
 .endless-label {
   font-size: 0.84rem;
   font-weight: 600;
-  color: var(--ink-soft);
+  color: var(--ivory-soft);
 }
 
 .endless-btns {
@@ -1328,9 +1717,9 @@ body {
 }
 
 .chip-btn {
-  border: 1px solid #2d6f5a;
-  background: linear-gradient(180deg, #3c8b71, #265f4d);
-  color: #f3fff9;
+  border: 1px solid rgba(110, 240, 188, 0.5);
+  background: linear-gradient(180deg, #2f8b6d, #1b5442);
+  color: #f0fff8;
   padding: 6px 12px;
   font-size: 0.78rem;
 }
@@ -1341,14 +1730,14 @@ body {
   bottom: 24px;
   left: 50%;
   transform: translateX(-50%);
-  background: rgba(44, 26, 17, 0.92);
+  background: rgba(28, 12, 10, 0.94);
   color: #fff3da;
-  border: 1px solid rgba(244, 210, 122, 0.45);
+  border: 1px solid rgba(250, 218, 138, 0.52);
   padding: 9px 18px;
   border-radius: 999px;
   font-size: 0.85rem;
   font-weight: 600;
-  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
   z-index: 50;
   animation: toastIn 0.22s ease;
   pointer-events: none;
@@ -1359,8 +1748,25 @@ body {
   to { opacity: 1; transform: translate(-50%, 0); }
 }
 
-/* Responsive sizing */
-@media (max-width: 720px) {
+/* ==========================================================================
+   Responsive Design
+   ========================================================================== */
+@media (max-width: 1040px) {
+  .wing {
+    opacity: 0.35;
+    width: 100px;
+  }
+  .chime-rack,
+  .drum-silhouette {
+    display: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .wing {
+    display: none;
+  }
+
   .app-shell {
     padding: 12px 10px 20px;
   }
@@ -1368,6 +1774,7 @@ body {
   .game-header {
     justify-content: center;
     text-align: center;
+    padding: 12px;
   }
 
   .brand {
@@ -1379,8 +1786,14 @@ body {
     display: none;
   }
 
+  .level-banner {
+    border-radius: 14px;
+    padding: 8px 14px;
+    text-align: center;
+  }
+
   .abacus-frame {
-    padding: 28px 14px 16px;
+    padding: 30px 14px 16px;
   }
 
   .board-viewport {
@@ -1450,5 +1863,20 @@ body {
 
   .note-label {
     display: none;
+  }
+
+  .ambient-notes .anote {
+    opacity: 0.14;
+  }
+}
+
+/* Respect reduced motion preferences */
+@media (prefers-reduced-motion: reduce) {
+  .beam,
+  .ring,
+  .chime,
+  .anote,
+  .twin-link-line {
+    animation: none;
   }
 }

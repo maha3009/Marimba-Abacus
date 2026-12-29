@@ -429,15 +429,31 @@
       for (let c = 0; c < cols; c++) {
         solution[r][c] = Math.random() < 0.54 ? 1 : 0;
       }
-      const sum = solution[r].reduce((a, b) => a + b, 0);
-      if (sum === 0) solution[r][Math.floor(Math.random() * cols)] = 1;
-      if (sum === cols) solution[r][Math.floor(Math.random() * cols)] = 0;
     }
-    for (let c = 0; c < cols; c++) {
-      let sum = 0;
-      for (let r = 0; r < rows; r++) sum += solution[r][c];
-      if (sum === 0) solution[Math.floor(Math.random() * rows)][c] = 1;
-      if (sum === rows) solution[Math.floor(Math.random() * rows)][c] = 0;
+    for (let pass = 0; pass < 4; pass++) {
+      let changed = false;
+      for (let r = 0; r < rows; r++) {
+        const sum = solution[r].reduce((a, b) => a + b, 0);
+        if (sum === 0) {
+          solution[r][Math.floor(Math.random() * cols)] = 1;
+          changed = true;
+        } else if (sum === cols) {
+          solution[r][Math.floor(Math.random() * cols)] = 0;
+          changed = true;
+        }
+      }
+      for (let c = 0; c < cols; c++) {
+        let sum = 0;
+        for (let r = 0; r < rows; r++) sum += solution[r][c];
+        if (sum === 0) {
+          solution[Math.floor(Math.random() * rows)][c] = 1;
+          changed = true;
+        } else if (sum === rows) {
+          solution[Math.floor(Math.random() * rows)][c] = 0;
+          changed = true;
+        }
+      }
+      if (!changed) break;
     }
 
     const initial = Array.from({ length: rows }, () => new Array(cols).fill(0));
@@ -929,7 +945,10 @@
         if (e.target === this.winModal) this.winModal.classList.add("hidden");
       });
 
-      window.addEventListener("resize", () => this.layoutOverlays());
+      window.addEventListener("resize", () => {
+        this.applyResponsiveCellSize();
+        this.layoutOverlays();
+      });
       window.addEventListener("keydown", (e) => this.handleKeyDown(e));
     }
 
@@ -1447,7 +1466,7 @@
       for (let c = 0; c < cols; c++) {
         const timer = setTimeout(() => {
           const barRect = this.beadEls[0][c].getBoundingClientRect();
-          const runnerLeft = barRect.left - frameRect.left + barRect.width / 2 - 36;
+          const runnerLeft = barRect.left - frameRect.left + barRect.width / 2 - 39;
           this.malletRunner.style.left = `${runnerLeft}px`;
 
           let struckAny = false;
