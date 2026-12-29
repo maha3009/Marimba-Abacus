@@ -145,7 +145,7 @@
           </span>
           <span class="menu-btn-text">
             <span class="menu-btn-label">Level Selection</span>
-            <span class="menu-btn-sub">12 handcrafted &amp; endless puzzles</span>
+            <span class="menu-btn-sub">14 handcrafted &amp; endless puzzles</span>
           </span>
           <span class="menu-btn-arrow" aria-hidden="true">&rarr;</span>
         </button>
@@ -181,7 +181,7 @@
       </nav>
 
       <div class="menu-footer">
-        <span class="menu-progress" id="menu-progress">12 Handcrafted Levels &bull; Endless Mode</span>
+        <span class="menu-progress" id="menu-progress">14 Handcrafted Levels &bull; Endless Mode</span>
         <button class="menu-sound-pill" id="btn-menu-sound" type="button" aria-label="Toggle sound" aria-pressed="true">
           <span id="menu-sound-label">&#9835; Sound On</span>
         </button>
@@ -207,7 +207,7 @@
       <div class="header-stats" role="status" aria-live="polite">
         <div class="stat-pill" id="level-pill" title="Current level">
           <span class="stat-label">Level</span>
-          <span class="stat-value" id="level-display">1 / 12</span>
+          <span class="stat-value" id="level-display">1 / 14</span>
         </div>
         <div class="stat-pill" title="Moves taken">
           <span class="stat-label">Moves</span>
@@ -216,6 +216,14 @@
         <div class="stat-pill" title="Matched rows and columns">
           <span class="stat-label">Tuned</span>
           <span class="stat-value" id="tuned-display">0 / 6</span>
+        </div>
+        <div class="stat-pill spare-pill hidden" id="spare-pill" title="Active beads allowed / spare resting beads required">
+          <span class="stat-label">Spare</span>
+          <span class="stat-value" id="spare-display">12 / 6</span>
+        </div>
+        <div class="stat-pill timer-pill hidden" id="timer-pill" title="Time remaining">
+          <span class="stat-label">Timer</span>
+          <span class="stat-value" id="timer-display">01:30</span>
         </div>
       </div>
 
@@ -276,7 +284,7 @@
 
     <!-- Level intro banner -->
     <div class="level-banner">
-      <span class="level-title" id="level-title">First Resonance</span>
+      <span class="level-title" id="level-title">The First Rhythm</span>
       <span class="level-tip" id="level-tip">Slide beads up to the brass beam so each row &amp; column hits its target.</span>
       <span class="mode-badge hidden" id="endless-badge">Endless</span>
     </div>
@@ -372,6 +380,7 @@
         <div class="win-stars" id="win-stars" aria-label="Stars earned"></div>
         <h2 id="win-title">In Harmony!</h2>
         <p class="win-subtitle" id="win-subtitle">Level 1 tuned perfectly</p>
+        <p class="unlock-banner hidden" id="win-unlock-banner"></p>
         <div class="win-metrics">
           <div class="win-metric">
             <span class="metric-label">Moves</span>
@@ -523,6 +532,19 @@
         <div class="modal-actions">
           <button class="secondary-btn" id="btn-instructions-back" type="button">Back to Menu</button>
           <button class="primary-btn" id="btn-instructions-play" type="button">Start Playing</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Time's Up Modal (for timed challenge levels) -->
+    <div class="modal-backdrop hidden" id="timeout-modal" role="dialog" aria-modal="true" aria-labelledby="timeout-title">
+      <div class="modal-card exit-card">
+        <span class="modal-kicker">Challenge Ended</span>
+        <h2 id="timeout-title">Time's Up!</h2>
+        <p class="exit-subtitle" id="timeout-subtitle">The 90-second beat clock ran out. Give it another go and keep those spare beads resting!</p>
+        <div class="modal-actions">
+          <button class="secondary-btn" id="btn-timeout-menu" type="button">Main Menu</button>
+          <button class="primary-btn" id="btn-timeout-retry" type="button">Try Again</button>
         </div>
       </div>
     </div>

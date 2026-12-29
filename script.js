@@ -37,6 +37,43 @@
      ------------------------------------------------------------------------ */
   const RAW_LEVELS = [
     {
+      title: "The First Rhythm",
+      tip: "Simple 2×4 warm-up! Slide beads up so every row & column hits its target.",
+      values: [
+        [1, 2, 1, 2],
+        [2, 1, 2, 1],
+      ],
+      initial: [
+        [0, 0, 0, 0],
+        [0, 0, 0, 0],
+      ],
+      solution: [
+        [1, 0, 1, 1],
+        [0, 1, 1, 0],
+      ],
+    },
+    {
+      title: "The Beat Challenge",
+      tip: "Beat the 90s timer! Keep at least 6 spare beads resting (max 6 active).",
+      timeLimit: 90,
+      maxActiveBeads: 6,
+      values: [
+        [2, 1, 3, 2],
+        [1, 3, 2, 1],
+        [3, 2, 1, 3],
+      ],
+      initial: [
+        [0, 0, 0, 0],
+        [0, 0, 0, 0],
+        [0, 0, 0, 0],
+      ],
+      solution: [
+        [1, 0, 1, 0],
+        [0, 1, 0, 1],
+        [1, 0, 0, 1],
+      ],
+    },
+    {
       title: "First Resonance",
       tip: "Slide beads up to the brass beam so each row & column hits its target.",
       values: [
@@ -402,6 +439,8 @@
       twins,
       twinMap,
       par: Math.max(1, par),
+      timeLimit: raw.timeLimit || 0,
+      maxActiveBeads: typeof raw.maxActiveBeads === "number" ? raw.maxActiveBeads : null,
       isEndless: Boolean(raw.isEndless),
     };
   }
@@ -1345,6 +1384,9 @@
       this.focusCoord = [0, 0];
       this.hintCoord = null;
       this.strumTimers = [];
+      this.timerId = null;
+      this.timeRemaining = 0;
+      this.timedOut = false;
 
       // Drag tracking
       this.dragInfo = null;
@@ -1401,6 +1443,10 @@
       this.levelDisplay = document.getElementById("level-display");
       this.movesDisplay = document.getElementById("moves-display");
       this.tunedDisplay = document.getElementById("tuned-display");
+      this.sparePill = document.getElementById("spare-pill");
+      this.spareDisplay = document.getElementById("spare-display");
+      this.timerPill = document.getElementById("timer-pill");
+      this.timerDisplay = document.getElementById("timer-display");
       this.levelTitle = document.getElementById("level-title");
       this.levelTip = document.getElementById("level-tip");
       this.endlessBadge = document.getElementById("endless-badge");
@@ -1423,12 +1469,17 @@
       this.winStars = document.getElementById("win-stars");
       this.winTitle = document.getElementById("win-title");
       this.winSubtitle = document.getElementById("win-subtitle");
+      this.winUnlockBanner = document.getElementById("win-unlock-banner");
       this.winMoves = document.getElementById("win-moves");
       this.winPar = document.getElementById("win-par");
       this.winBest = document.getElementById("win-best");
       this.btnWinReplay = document.getElementById("btn-win-replay");
       this.btnWinStrum = document.getElementById("btn-win-strum");
       this.btnWinNext = document.getElementById("btn-win-next");
+
+      this.timeoutModal = document.getElementById("timeout-modal");
+      this.btnTimeoutMenu = document.getElementById("btn-timeout-menu");
+      this.btnTimeoutRetry = document.getElementById("btn-timeout-retry");
 
       this.levelsModal = document.getElementById("levels-modal");
       this.levelsGrid = document.getElementById("levels-grid");
@@ -1527,8 +1578,23 @@
         if (this.currentLevelIndex > 0) this.loadLevel(this.currentLevelIndex - 1);
       });
       this.btnNext.addEventListener("click", () => {
-        if (this.currentLevelIndex < LEVELS.length - 1) this.loadLevel(this.currentLevelIndex + 1);
-        else this.loadEndless("hard");
+        if (this.currentLevelIndex < LEVELS.length - 1) {
+          if (this.isLevelUnlocked(this.currentLevelIndex + 1)) {
+            this.loadLevel(this.currentLevelIndex + 1);
+          } else {
+            this.showToast(`Complete Level ${this.currentLevelIndex + 1} to unlock next level`);
+          }
+        } else {
+          this.loadEndless("hard");
+        }
+      });
+      this.btnTimeoutMenu.addEventListener("click", () => {
+        this.timeoutModal.classList.add("hidden");
+        this.openMainMenu();
+      });
+      this.btnTimeoutRetry.addEventListener("click", () => {
+        this.timeoutModal.classList.add("hidden");
+        this.resetLevel();
       });
       this.btnEndless.addEventListener("click", () => {
         const diffs = ["easy", "medium", "hard"];
@@ -1579,14 +1645,25 @@
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) {
           const parsed = JSON.parse(raw);
+          const stars = parsed.stars || {};
+          let maxUnlocked = typeof parsed.maxUnlocked === "number" ? parsed.maxUnlocked : 0;
+          Object.keys(stars).forEach((k) => {
+            const idx = Number(k);
+            if (stars[k] > 0 && idx + 1 > maxUnlocked) maxUnlocked = idx + 1;
+          });
           return {
-            stars: parsed.stars || {},
+            stars,
             bestMoves: parsed.bestMoves || {},
+            maxUnlocked: Math.min(LEVELS.length - 1, maxUnlocked),
             muted: Boolean(parsed.muted),
           };
         }
       } catch (_) {}
-      return { stars: {}, bestMoves: {}, muted: false };
+      return { stars: {}, bestMoves: {}, maxUnlocked: 0, muted: false };
+    }
+
+    isLevelUnlocked(index) {
+      return index === 0 || index <= (this.progress.maxUnlocked || 0);
     }
 
     saveProgress() {
@@ -1609,28 +1686,92 @@
     }
 
     startCurrentLevel() {
+      this.stopTimer();
       this.state = this.level.initial.map((row) => [...row]);
       this.history = [];
       this.moves = 0;
       this.solved = false;
+      this.timedOut = false;
       this.hintCoord = null;
       this.focusCoord = [0, 0];
       this.prevRowMatched = new Array(this.level.rows).fill(false);
       this.prevColMatched = new Array(this.level.cols).fill(false);
+      this.timeRemaining = this.level.timeLimit || 0;
 
       this.winModal.classList.add("hidden");
+      if (this.timeoutModal) this.timeoutModal.classList.add("hidden");
       this.frame.classList.remove("celebrating");
 
       this.applyResponsiveCellSize();
       this.renderBoard();
       this.updateHUD();
       this.updateLegendVisibility();
+      this.updateTimerDisplay();
+
+      // Start countdown only if player is actively viewing the board (not behind main menu)
+      if (this.level.timeLimit > 0 && this.mainMenu && this.mainMenu.classList.contains("is-hidden")) {
+        this.startTimer();
+      }
 
       // Measure & draw marimba bars, twin links, and FX canvas after DOM paint
       requestAnimationFrame(() => {
         this.layoutOverlays();
         this.updateTotals(false);
       });
+    }
+
+    startTimer() {
+      if (!this.level.timeLimit || this.solved || this.timedOut) return;
+      if (this.timerId !== null) return;
+      this.timerId = setInterval(() => {
+        if (this.solved || this.timedOut || this.isModalOrMenuOpen()) return;
+        this.timeRemaining = Math.max(0, this.timeRemaining - 1);
+        this.updateTimerDisplay();
+        if (this.timeRemaining <= 10 && this.timeRemaining > 0) {
+          this.audio.playWoodClack();
+        }
+        if (this.timeRemaining === 0) {
+          this.handleTimeout();
+        }
+      }, 1000);
+    }
+
+    stopTimer() {
+      if (this.timerId !== null) {
+        clearInterval(this.timerId);
+        this.timerId = null;
+      }
+    }
+
+    isModalOrMenuOpen() {
+      return (
+        (this.mainMenu && !this.mainMenu.classList.contains("is-hidden")) ||
+        !this.levelsModal.classList.contains("hidden") ||
+        !this.instructionsModal.classList.contains("hidden") ||
+        !this.exitModal.classList.contains("hidden") ||
+        !this.winModal.classList.contains("hidden") ||
+        (this.timeoutModal && !this.timeoutModal.classList.contains("hidden"))
+      );
+    }
+
+    updateTimerDisplay() {
+      if (!this.timerPill || !this.timerDisplay) return;
+      const hasTimer = this.level.timeLimit > 0;
+      this.timerPill.classList.toggle("hidden", !hasTimer);
+      if (!hasTimer) return;
+      const mins = Math.floor(this.timeRemaining / 60);
+      const secs = this.timeRemaining % 60;
+      this.timerDisplay.textContent = `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+      this.timerPill.classList.toggle("warn", this.timeRemaining <= 30 && this.timeRemaining > 15);
+      this.timerPill.classList.toggle("danger", this.timeRemaining <= 15);
+    }
+
+    handleTimeout() {
+      this.stopTimer();
+      this.timedOut = true;
+      this.audio.playWoodClack();
+      setTimeout(() => this.audio.playBar(220, { velocity: 0.3, duration: 0.65 }), 90);
+      if (this.timeoutModal) this.timeoutModal.classList.remove("hidden");
     }
 
     applyResponsiveCellSize() {
@@ -1990,7 +2131,7 @@
     }
 
     toggleBead(r, c, recordHistory = true) {
-      if (this.solved) return;
+      if (this.solved || this.timedOut) return;
       const key = `${r},${c}`;
       if (this.level.pinnedSet.has(key)) {
         const el = this.beadEls[r][c];
@@ -2217,6 +2358,25 @@
         cornerBox.classList.toggle("over", calc.totalActive > calc.totalTarget);
       }
 
+      const totalActiveBeads = this.state.reduce(
+        (acc, row) => acc + row.reduce((a, b) => a + b, 0),
+        0
+      );
+      const totalBeads = rows * cols;
+      const spareBeads = totalBeads - totalActiveBeads;
+      const hasSpareChallenge = typeof this.level.maxActiveBeads === "number";
+      const minSpareRequired = hasSpareChallenge ? totalBeads - this.level.maxActiveBeads : 0;
+      const spareChallengeMet = !hasSpareChallenge || totalActiveBeads <= this.level.maxActiveBeads;
+
+      if (this.sparePill && this.spareDisplay) {
+        this.sparePill.classList.toggle("hidden", !hasSpareChallenge);
+        if (hasSpareChallenge) {
+          this.spareDisplay.textContent = `${spareBeads} / ${minSpareRequired}`;
+          this.sparePill.classList.toggle("ok", spareChallengeMet);
+          this.sparePill.classList.toggle("warn", !spareChallengeMet);
+        }
+      }
+
       const tunedCount = calc.balancedRows + calc.balancedCols;
       const totalTargets = rows + cols;
       this.tunedDisplay.textContent = `${tunedCount} / ${totalTargets}`;
@@ -2225,9 +2385,14 @@
         this.boardCanvas.setMatches(this.prevRowMatched, this.prevColMatched);
       }
 
-      if (checkWinAndChime && !this.solved) {
+      if (checkWinAndChime && !this.solved && !this.timedOut) {
         if (calc.allBalanced) {
-          this.handleVictory();
+          if (spareChallengeMet) {
+            this.handleVictory();
+          } else {
+            this.showToast(`Keep at least ${minSpareRequired} spare beads resting! (${spareBeads} left)`);
+            this.audio.playWoodClack();
+          }
         } else if (newMatch) {
           this.audio.playMatchChime(tunedCount);
           if (this.stageCanvas) this.stageCanvas.pulseMatch(false);
@@ -2236,6 +2401,7 @@
     }
 
     handleVictory() {
+      this.stopTimer();
       this.solved = true;
       this.clearHint();
       this.frame.classList.add("celebrating");
@@ -2246,12 +2412,18 @@
       // Calculate star rating (3 stars <= par + 2, 2 stars <= par + 6, 1 star otherwise)
       const par = this.level.par;
       const stars = this.moves <= par + 2 ? 3 : this.moves <= par + 6 ? 2 : 1;
+      let unlockedNextTitle = null;
 
       if (!this.level.isEndless) {
         const idx = this.currentLevelIndex;
         this.progress.stars[idx] = Math.max(this.progress.stars[idx] || 0, stars);
         if (!this.progress.bestMoves[idx] || this.moves < this.progress.bestMoves[idx]) {
           this.progress.bestMoves[idx] = this.moves;
+        }
+        const prevMax = this.progress.maxUnlocked || 0;
+        if (idx + 1 < LEVELS.length && idx + 1 > prevMax) {
+          this.progress.maxUnlocked = idx + 1;
+          unlockedNextTitle = LEVELS[idx + 1].title;
         }
         this.saveProgress();
         this.refreshMenuProgress();
@@ -2266,6 +2438,14 @@
         this.winSubtitle.textContent = this.level.isEndless
           ? `${this.level.title} solved!`
           : `Level ${this.currentLevelIndex + 1}: ${this.level.title}`;
+        if (this.winUnlockBanner) {
+          if (unlockedNextTitle) {
+            this.winUnlockBanner.textContent = `Unlocked Level ${this.currentLevelIndex + 2}: ${unlockedNextTitle}!`;
+            this.winUnlockBanner.classList.remove("hidden");
+          } else {
+            this.winUnlockBanner.classList.add("hidden");
+          }
+        }
         this.winMoves.textContent = String(this.moves);
         this.winPar.textContent = String(par);
         const best = this.level.isEndless ? this.moves : this.progress.bestMoves[this.currentLevelIndex];
@@ -2403,23 +2583,36 @@
       this.endlessBadge.classList.toggle("hidden", !this.level.isEndless);
       this.btnUndo.disabled = this.history.length === 0 || this.solved;
       this.btnPrev.disabled = this.level.isEndless || this.currentLevelIndex === 0;
+      this.btnNext.disabled =
+        !this.level.isEndless &&
+        this.currentLevelIndex < LEVELS.length - 1 &&
+        !this.isLevelUnlocked(this.currentLevelIndex + 1);
     }
 
     openLevelsModal() {
       this.levelsGrid.innerHTML = "";
       LEVELS.forEach((lvl, idx) => {
         const stars = this.progress.stars[idx] || 0;
+        const unlocked = this.isLevelUnlocked(idx);
         const tile = document.createElement("button");
         tile.type = "button";
         tile.className = "level-tile";
-        if (!this.level.isEndless && idx === this.currentLevelIndex) tile.classList.add("current");
+        if (!unlocked) tile.classList.add("locked");
+        else if (!this.level.isEndless && idx === this.currentLevelIndex) tile.classList.add("current");
         else if (stars > 0) tile.classList.add("solved");
+        const tag = lvl.timeLimit ? `${lvl.timeLimit}s` : lvl.maxActiveBeads !== null ? "Spare" : "";
+        tile.title = unlocked ? `Level ${idx + 1}: ${lvl.title}` : `Complete Level ${idx} to unlock`;
         tile.innerHTML = `
-          <span class="tile-num">${idx + 1}</span>
-          <span class="tile-size">${lvl.rows}&times;${lvl.cols}</span>
-          <span class="tile-stars">${stars > 0 ? "★".repeat(stars) + "☆".repeat(3 - stars) : ""}</span>
+          <span class="tile-num">${unlocked ? idx + 1 : "🔒"}</span>
+          <span class="tile-size">${lvl.rows}&times;${lvl.cols}${tag ? ` · ${tag}` : ""}</span>
+          <span class="tile-stars">${stars > 0 ? "★".repeat(stars) + "☆".repeat(3 - stars) : unlocked ? "" : "Locked"}</span>
         `;
         tile.addEventListener("click", () => {
+          if (!unlocked) {
+            this.audio.playWoodClack();
+            this.showToast(`Complete Level ${idx} to unlock Level ${idx + 1}`);
+            return;
+          }
           this.levelsModal.classList.add("hidden");
           this.closeMainMenu();
           this.loadLevel(idx);
@@ -2430,6 +2623,7 @@
     }
 
     openMainMenu() {
+      this.stopTimer();
       this.clearStrumTimers();
       this.refreshMenuProgress();
       this.mainMenu.classList.remove("is-hidden");
@@ -2445,6 +2639,9 @@
         this.layoutOverlays();
       });
       setTimeout(() => this.layoutOverlays(), 400);
+      if (this.level.timeLimit > 0 && !this.solved && !this.timedOut) {
+        this.startTimer();
+      }
     }
 
     startFromMenu() {
@@ -2468,8 +2665,8 @@
         this.menuProgress.textContent = `★ ${totalStars} / ${LEVELS.length * 3} Stars • ${solvedCount} / ${LEVELS.length} Levels Tuned`;
       } else {
         this.menuPlayLabel.textContent = "Play Game";
-        this.menuPlaySub.textContent = "Start the concert";
-        this.menuProgress.textContent = "12 Handcrafted Levels • Endless Mode";
+        this.menuPlaySub.textContent = "Start Level 1: The First Rhythm";
+        this.menuProgress.textContent = `${LEVELS.length} Handcrafted Levels • Endless Mode`;
       }
     }
 
@@ -2484,6 +2681,15 @@
     }
 
     handleKeyDown(e) {
+      if (this.timeoutModal && !this.timeoutModal.classList.contains("hidden")) {
+        if (e.key === "Enter") {
+          this.btnTimeoutRetry.click();
+        } else if (e.key === "Escape") {
+          this.timeoutModal.classList.add("hidden");
+          this.openMainMenu();
+        }
+        return;
+      }
       if (!this.instructionsModal.classList.contains("hidden")) {
         if (e.key === "Escape") this.instructionsModal.classList.add("hidden");
         return;

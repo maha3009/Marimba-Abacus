@@ -968,6 +968,44 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+/* Timer & Spare Beads Challenge HUD Pills */
+.spare-pill.ok {
+  border-color: rgba(78, 227, 166, 0.55);
+  box-shadow: 0 0 12px rgba(78, 227, 166, 0.22), inset 0 1px 0 rgba(188, 255, 228, 0.16);
+}
+.spare-pill.ok .stat-value { color: #8ff7cc; }
+
+.spare-pill.warn {
+  border-color: rgba(242, 116, 102, 0.72);
+  background: linear-gradient(180deg, rgba(110, 32, 28, 0.9), rgba(54, 16, 14, 0.94));
+  animation: overPulse 1.4s ease-in-out infinite;
+}
+.spare-pill.warn .stat-value { color: #ffb3aa; }
+
+.timer-pill.warn {
+  border-color: rgba(246, 198, 78, 0.75);
+}
+.timer-pill.warn .stat-value { color: #ffe08a; }
+
+.timer-pill.danger {
+  border-color: rgba(242, 116, 102, 0.82);
+  background: linear-gradient(180deg, rgba(118, 32, 28, 0.92), rgba(58, 16, 14, 0.95));
+  animation: overPulse 0.85s ease-in-out infinite;
+}
+.timer-pill.danger .stat-value { color: #ffb3aa; }
+
+.unlock-banner {
+  margin: -10px 0 16px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  display: inline-block;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #dcfff0;
+  background: rgba(39, 115, 90, 0.55);
+  border: 1px solid rgba(78, 227, 166, 0.55);
+}
+
 .header-actions {
   display: flex;
   align-items: center;
@@ -2323,6 +2361,27 @@ body {
 .level-tile.solved {
   border-color: rgba(78, 227, 166, 0.65);
   background: linear-gradient(165deg, rgba(39, 115, 90, 0.45), rgba(22, 64, 51, 0.6));
+}
+
+.level-tile.locked {
+  opacity: 0.48;
+  cursor: not-allowed;
+  border-style: dashed;
+  border-color: rgba(246, 210, 122, 0.22);
+}
+
+.level-tile.locked:hover {
+  transform: none;
+  background: rgba(255, 232, 184, 0.06);
+  border-color: rgba(246, 210, 122, 0.22);
+}
+
+.tile-tag {
+  font-size: 0.58rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: rgba(250, 218, 138, 0.85);
 }
 
 .tile-num {
