@@ -426,8 +426,321 @@ body {
 }
 
 /* ==========================================================================
-   Main Application Shell
+   Main Menu Overlay (Interactive Amphitheater Entrance)
    ========================================================================== */
+.main-menu {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: radial-gradient(ellipse at 50% 42%, rgba(28, 12, 16, 0.25), rgba(14, 6, 10, 0.68));
+  backdrop-filter: blur(4px);
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0.36s ease, visibility 0.36s ease;
+}
+
+.main-menu.is-hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.main-menu.is-hidden .menu-card {
+  transform: translateY(18px) scale(0.95);
+  opacity: 0;
+}
+
+.menu-card {
+  position: relative;
+  width: 100%;
+  max-width: 440px;
+  padding: 36px 32px 26px;
+  border-radius: 26px;
+  text-align: center;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(235, 162, 74, 0.16), transparent 62%),
+    linear-gradient(165deg, rgba(64, 28, 22, 0.94) 0%, rgba(30, 13, 12, 0.96) 100%);
+  border: 2px solid rgba(224, 168, 66, 0.65);
+  box-shadow:
+    0 34px 80px rgba(6, 2, 4, 0.72),
+    0 0 60px rgba(232, 146, 58, 0.2),
+    inset 0 1px 0 rgba(255, 236, 184, 0.32);
+  transform: translateY(0) scale(1);
+  opacity: 1;
+  transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.32s ease;
+}
+
+.menu-card::before {
+  content: "";
+  position: absolute;
+  inset: 7px;
+  border-radius: 20px;
+  border: 1px solid rgba(250, 218, 138, 0.18);
+  pointer-events: none;
+}
+
+/* Interactive playable mini-marimba crest */
+.menu-crest {
+  display: inline-flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 16px;
+  padding: 10px 16px 8px;
+  border-radius: 16px;
+  background: rgba(18, 8, 7, 0.55);
+  border: 1px solid rgba(246, 210, 122, 0.22);
+  box-shadow: inset 0 4px 10px rgba(0, 0, 0, 0.55);
+}
+
+.crest-bar {
+  appearance: none;
+  border: none;
+  width: 22px;
+  border-radius: 6px 6px 4px 4px;
+  cursor: pointer;
+  position: relative;
+  box-shadow: inset 0 2px 0 rgba(255, 240, 200, 0.45), 0 4px 10px rgba(0, 0, 0, 0.45);
+  transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.18s ease, box-shadow 0.2s ease;
+}
+
+.crest-bar::after {
+  content: "";
+  position: absolute;
+  top: 6px;
+  left: 50%;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  transform: translateX(-50%);
+  background: radial-gradient(circle, #fff5c8, #b8822a);
+}
+
+.crest-bar:hover,
+.crest-bar.struck {
+  transform: translateY(-6px) scaleY(1.06);
+  filter: brightness(1.24);
+  box-shadow: 0 8px 18px rgba(250, 212, 120, 0.35), inset 0 2px 0 rgba(255, 250, 224, 0.7);
+}
+
+.crest-bar:active {
+  transform: translateY(1px) scaleY(0.95);
+}
+
+.crest-bar.cb1 { height: 52px; background: linear-gradient(180deg, #8e2c26, #4d1612); }
+.crest-bar.cb2 { height: 45px; background: linear-gradient(180deg, #b04326, #642113); }
+.crest-bar.cb3 { height: 39px; background: linear-gradient(180deg, #d06526, #7c3514); }
+.crest-bar.cb4 { height: 33px; background: linear-gradient(180deg, #e29032, #925216); }
+.crest-bar.cb5 { height: 27px; background: linear-gradient(180deg, #fae08c, #b57c1c); }
+
+.menu-eyebrow {
+  display: inline-block;
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+  color: rgba(250, 218, 138, 0.78);
+  margin-bottom: 6px;
+}
+
+.menu-heading h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 2.35rem;
+  line-height: 1.06;
+  background: linear-gradient(180deg, #fff8e2 0%, #f5c96e 62%, #d89634 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 4px 18px rgba(235, 162, 62, 0.25));
+}
+
+.menu-tagline {
+  margin: 8px 0 24px;
+  font-size: 0.9rem;
+  line-height: 1.45;
+  color: var(--ivory-soft);
+}
+
+/* Interactive Menu Buttons with Smooth Sheen & Lift Hover Effects */
+.menu-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.menu-btn {
+  appearance: none;
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 14px 18px;
+  border-radius: 14px;
+  border: 1px solid rgba(246, 210, 122, 0.34);
+  background: linear-gradient(180deg, rgba(94, 42, 28, 0.88) 0%, rgba(48, 21, 16, 0.94) 100%);
+  color: var(--ivory);
+  font-family: var(--font-ui);
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  text-align: left;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 236, 184, 0.2);
+  transition:
+    transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.22s ease,
+    border-color 0.2s ease,
+    filter 0.2s ease;
+}
+
+/* Glossy diagonal brass sheen sweep on hover */
+.menu-btn::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -120%;
+  width: 65%;
+  height: 100%;
+  background: linear-gradient(
+    115deg,
+    transparent 0%,
+    rgba(255, 240, 194, 0.22) 50%,
+    transparent 100%
+  );
+  transform: skewX(-18deg);
+  transition: left 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+.menu-btn:hover::before,
+.menu-btn:focus-visible::before {
+  left: 140%;
+}
+
+.menu-btn:hover,
+.menu-btn:focus-visible {
+  outline: none;
+  transform: translateY(-2px) scale(1.015);
+  border-color: var(--brass-bright);
+  box-shadow:
+    0 12px 26px rgba(0, 0, 0, 0.45),
+    0 0 22px rgba(250, 212, 120, 0.24),
+    inset 0 1px 0 rgba(255, 244, 212, 0.35);
+}
+
+.menu-btn:active {
+  transform: translateY(1px) scale(0.99);
+}
+
+.menu-btn-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: rgba(250, 218, 138, 0.14);
+  color: var(--brass-bright);
+  flex-shrink: 0;
+  transition: transform 0.2s ease, background 0.2s ease;
+}
+
+.menu-btn:hover .menu-btn-icon {
+  transform: scale(1.1);
+  background: rgba(250, 218, 138, 0.24);
+}
+
+.menu-btn-label {
+  flex: 1;
+}
+
+.menu-btn-arrow {
+  font-size: 1.15rem;
+  color: rgba(250, 218, 138, 0.6);
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), color 0.2s ease;
+}
+
+.menu-btn:hover .menu-btn-arrow {
+  transform: translateX(5px);
+  color: var(--brass-bright);
+}
+
+/* Primary Play Game CTA button */
+.menu-btn-primary {
+  border-color: #ffecaf;
+  background: linear-gradient(180deg, #fce49a 0%, #dda038 58%, #be7e22 100%);
+  color: #321704;
+  box-shadow:
+    0 10px 26px rgba(224, 152, 52, 0.42),
+    inset 0 1px 0 rgba(255, 255, 255, 0.7);
+}
+
+.menu-btn-primary .menu-btn-icon {
+  background: rgba(50, 23, 4, 0.14);
+  color: #321704;
+}
+
+.menu-btn-primary .menu-btn-arrow {
+  color: rgba(50, 23, 4, 0.68);
+}
+
+.menu-btn-primary:hover .menu-btn-arrow {
+  color: #321704;
+}
+
+.menu-btn-primary:hover,
+.menu-btn-primary:focus-visible {
+  box-shadow:
+    0 14px 32px rgba(242, 178, 66, 0.56),
+    0 0 28px rgba(250, 218, 126, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+
+/* Subtle Exit button hover accent */
+.menu-btn-exit {
+  border-color: rgba(235, 130, 118, 0.28);
+  background: linear-gradient(180deg, rgba(66, 26, 24, 0.78) 0%, rgba(36, 15, 15, 0.9) 100%);
+}
+
+.menu-btn-exit .menu-btn-icon {
+  color: #f3a69c;
+  background: rgba(242, 116, 102, 0.14);
+}
+
+.menu-btn-exit:hover,
+.menu-btn-exit:focus-visible {
+  border-color: rgba(245, 134, 120, 0.75);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45), 0 0 18px rgba(242, 116, 102, 0.22);
+}
+
+.menu-footer {
+  margin-top: 20px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(250, 218, 138, 0.14);
+}
+
+.menu-progress {
+  font-size: 0.76rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: rgba(250, 218, 138, 0.76);
+}
+
+/* Fade main game shell gently when behind the menu */
+.app-shell.is-hidden-behind-menu {
+  opacity: 0.16;
+  pointer-events: none;
+  transform: scale(0.98);
+  transition: opacity 0.38s ease, transform 0.38s ease;
+}
+
 .app-shell {
   position: relative;
   z-index: 2;
@@ -438,6 +751,9 @@ body {
   display: flex;
   flex-direction: column;
   gap: 12px;
+  opacity: 1;
+  transform: scale(1);
+  transition: opacity 0.38s ease, transform 0.38s ease;
 }
 
 /* Marquee Glass-Walnut Header */
@@ -1734,6 +2050,122 @@ body {
   font-size: 0.78rem;
 }
 
+/* Instructions & Exit Modals */
+.instructions-card {
+  max-width: 520px;
+}
+
+.instructions-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.inst-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  background: rgba(255, 232, 184, 0.06);
+  border: 1px solid rgba(246, 210, 122, 0.16);
+  border-radius: 12px;
+  padding: 10px 12px;
+}
+
+.inst-badge {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 0.92rem;
+  background: rgba(250, 218, 138, 0.18);
+  color: var(--brass-bright);
+  border: 1px solid rgba(250, 218, 138, 0.4);
+}
+
+.inst-badge.inst-gold {
+  background: linear-gradient(145deg, #fff3ba, #d8962e);
+  color: #341b03;
+  border-color: #ffe99c;
+}
+
+.inst-badge.inst-jade {
+  background: rgba(78, 227, 166, 0.18);
+  color: #88f7ca;
+  border-color: rgba(78, 227, 166, 0.5);
+}
+
+.inst-item strong {
+  display: block;
+  font-size: 0.92rem;
+  color: var(--brass-bright);
+  margin-bottom: 2px;
+}
+
+.inst-item p {
+  margin: 0;
+  font-size: 0.82rem;
+  line-height: 1.42;
+  color: var(--ivory-soft);
+}
+
+.inst-controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 12px;
+  padding: 10px;
+  margin-bottom: 18px;
+  border-radius: 10px;
+  background: rgba(18, 8, 7, 0.42);
+  font-size: 0.74rem;
+  color: var(--ivory-soft);
+}
+
+.inst-controls kbd,
+.inst-item kbd {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: rgba(250, 218, 138, 0.15);
+  border: 1px solid rgba(250, 218, 138, 0.3);
+  font-family: inherit;
+  font-size: 0.69rem;
+  font-weight: 700;
+  color: var(--brass-bright);
+}
+
+.exit-card {
+  max-width: 390px;
+  text-align: center;
+}
+
+.exit-card h2 {
+  margin: 0 0 8px;
+  font-family: var(--font-display);
+  font-size: 1.65rem;
+  color: var(--brass-bright);
+}
+
+.exit-subtitle {
+  margin: 0 0 22px;
+  font-size: 0.9rem;
+  line-height: 1.45;
+  color: var(--ivory-soft);
+}
+
+.exit-confirm-btn {
+  border-color: #f6b3a9;
+  background: linear-gradient(180deg, #e57a6b, #a83c34);
+  color: #fff6f4;
+  box-shadow: 0 4px 16px rgba(168, 60, 52, 0.4);
+}
+
 /* Toast */
 .toast {
   position: fixed;
@@ -1873,6 +2305,14 @@ body {
 
   .note-label {
     display: none;
+  }
+
+  .menu-card {
+    padding: 28px 20px 22px;
+  }
+
+  .menu-heading h1 {
+    font-size: 1.95rem;
   }
 
   .ambient-notes .anote {

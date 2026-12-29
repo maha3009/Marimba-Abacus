@@ -1080,12 +1080,33 @@
       this.bindEvents();
       this.updateSoundButton();
 
-      // Resume at first unsolved level if player has progress
+      // Resume at first unsolved level if player has progress (loaded softly behind main menu)
       const firstUnsolved = LEVELS.findIndex((_, i) => !this.progress.stars[i]);
       this.loadLevel(firstUnsolved >= 0 ? firstUnsolved : 0);
+      this.refreshMenuProgress();
     }
 
     cacheDOM() {
+      this.appShell = document.getElementById("app-shell");
+      this.mainMenu = document.getElementById("main-menu");
+      this.menuPlayLabel = document.getElementById("menu-play-label");
+      this.menuProgress = document.getElementById("menu-progress");
+      this.btnMenuPlay = document.getElementById("btn-menu-play");
+      this.btnMenuLevels = document.getElementById("btn-menu-levels");
+      this.btnMenuInstructions = document.getElementById("btn-menu-instructions");
+      this.btnMenuExit = document.getElementById("btn-menu-exit");
+      this.btnHome = document.getElementById("btn-home");
+
+      this.instructionsModal = document.getElementById("instructions-modal");
+      this.btnCloseInstructions = document.getElementById("btn-close-instructions");
+      this.btnInstructionsPlay = document.getElementById("btn-instructions-play");
+
+      this.exitModal = document.getElementById("exit-modal");
+      this.exitTitle = document.getElementById("exit-title");
+      this.exitSubtitle = document.getElementById("exit-subtitle");
+      this.btnExitCancel = document.getElementById("btn-exit-cancel");
+      this.btnExitConfirm = document.getElementById("btn-exit-confirm");
+
       this.frame = document.getElementById("abacus-frame");
       this.boardViewport = document.getElementById("board-viewport");
       this.barsLayer = document.getElementById("marimba-bars-layer");
@@ -1142,6 +1163,79 @@
       this.btnSound.addEventListener("click", () => this.toggleSound());
       this.btnLevels.addEventListener("click", () => this.openLevelsModal());
       this.btnCloseLevels.addEventListener("click", () => this.levelsModal.classList.add("hidden"));
+      this.btnHome.addEventListener("click", () => this.openMainMenu());
+
+      // Main menu button interactions
+      this.btnMenuPlay.addEventListener("click", () => this.startFromMenu());
+      this.btnMenuLevels.addEventListener("click", () => this.openLevelsModal());
+      this.btnMenuInstructions.addEventListener("click", () => {
+        this.playMenuHoverTone(2);
+        this.instructionsModal.classList.remove("hidden");
+      });
+      this.btnMenuExit.addEventListener("click", () => {
+        this.exitTitle.textContent = "Leave the Stage?";
+        this.exitSubtitle.textContent = "Your progress and best stars are safely saved in this browser.";
+        this.btnExitConfirm.classList.remove("hidden");
+        this.btnExitCancel.textContent = "Stay & Play";
+        this.exitModal.classList.remove("hidden");
+      });
+
+      // Subtle musical hover tones on menu options & playable mini-marimba crest
+      const menuBtns = [
+        this.btnMenuPlay,
+        this.btnMenuLevels,
+        this.btnMenuInstructions,
+        this.btnMenuExit,
+      ];
+      menuBtns.forEach((btn, idx) => {
+        btn.addEventListener("pointerenter", () => this.playMenuHoverTone(idx));
+      });
+      this.mainMenu.querySelectorAll(".crest-bar").forEach((bar) => {
+        const idx = Number(bar.dataset.note || 0);
+        const strike = () => {
+          const notes = PENTATONIC[5];
+          const note = notes[idx % notes.length];
+          this.audio.playBar(note.freq, { velocity: 0.36, duration: 0.65, isBrass: idx === 4 });
+          if (this.stageCanvas) this.stageCanvas.pulseBar(idx, 0.9, idx === 4);
+          bar.classList.remove("struck");
+          void bar.offsetWidth;
+          bar.classList.add("struck");
+        };
+        bar.addEventListener("click", strike);
+        bar.addEventListener("pointerenter", (e) => {
+          if (e.buttons === 1) strike();
+        });
+      });
+
+      // Instructions modal
+      this.btnCloseInstructions.addEventListener("click", () =>
+        this.instructionsModal.classList.add("hidden")
+      );
+      this.btnInstructionsPlay.addEventListener("click", () => {
+        this.instructionsModal.classList.add("hidden");
+        this.startFromMenu();
+      });
+      this.instructionsModal.addEventListener("click", (e) => {
+        if (e.target === this.instructionsModal) this.instructionsModal.classList.add("hidden");
+      });
+
+      // Exit modal
+      this.btnExitCancel.addEventListener("click", () => this.exitModal.classList.add("hidden"));
+      this.btnExitConfirm.addEventListener("click", () => {
+        this.exitTitle.textContent = "Thank You for Playing!";
+        this.exitSubtitle.textContent =
+          "Your harmony is saved. You may safely close this browser tab whenever you wish.";
+        this.btnExitConfirm.classList.add("hidden");
+        this.btnExitCancel.textContent = "Return to Menu";
+        this.audio.playBar(392.0, { velocity: 0.28, duration: 0.9 });
+        setTimeout(() => this.audio.playBar(261.63, { velocity: 0.3, duration: 1.2 }), 160);
+        try {
+          window.close();
+        } catch (_) {}
+      });
+      this.exitModal.addEventListener("click", (e) => {
+        if (e.target === this.exitModal) this.exitModal.classList.add("hidden");
+      });
 
       this.btnPrev.addEventListener("click", () => {
         if (this.currentLevelIndex > 0) this.loadLevel(this.currentLevelIndex - 1);
@@ -1178,6 +1272,7 @@
         const chip = e.target.closest(".chip-btn[data-difficulty]");
         if (chip) {
           this.levelsModal.classList.add("hidden");
+          this.closeMainMenu();
           this.loadEndless(chip.dataset.difficulty);
         }
       });
@@ -1679,6 +1774,7 @@
           this.progress.bestMoves[idx] = this.moves;
         }
         this.saveProgress();
+        this.refreshMenuProgress();
       }
 
       // Show win modal after letting the celebratory fanfare breathe
@@ -1840,6 +1936,7 @@
         `;
         tile.addEventListener("click", () => {
           this.levelsModal.classList.add("hidden");
+          this.closeMainMenu();
           this.loadLevel(idx);
         });
         this.levelsGrid.appendChild(tile);
@@ -1847,7 +1944,67 @@
       this.levelsModal.classList.remove("hidden");
     }
 
+    openMainMenu() {
+      this.clearStrumTimers();
+      this.refreshMenuProgress();
+      this.mainMenu.classList.remove("is-hidden");
+      this.appShell.classList.add("is-hidden-behind-menu");
+      this.playMenuHoverTone(4);
+    }
+
+    closeMainMenu() {
+      this.mainMenu.classList.add("is-hidden");
+      this.appShell.classList.remove("is-hidden-behind-menu");
+      requestAnimationFrame(() => {
+        this.applyResponsiveCellSize();
+        this.layoutOverlays();
+      });
+      setTimeout(() => this.layoutOverlays(), 400);
+    }
+
+    startFromMenu() {
+      this.closeMainMenu();
+      const notes = PENTATONIC[5];
+      [0, 2, 4].forEach((nIdx, i) => {
+        setTimeout(() => {
+          this.audio.playBar(notes[nIdx].freq, { velocity: 0.24, duration: 0.72, isBrass: i === 2 });
+          if (this.stageCanvas) this.stageCanvas.pulseBar(nIdx, 0.7, i === 2);
+        }, i * 75);
+      });
+    }
+
+    refreshMenuProgress() {
+      const solvedCount = Object.values(this.progress.stars).filter((s) => s > 0).length;
+      const totalStars = Object.values(this.progress.stars).reduce((a, b) => a + b, 0);
+      if (solvedCount > 0) {
+        this.menuPlayLabel.textContent =
+          solvedCount < LEVELS.length ? `Continue (Level ${this.currentLevelIndex + 1})` : "Play Game";
+        this.menuProgress.textContent = `★ ${totalStars} / ${LEVELS.length * 3} Stars • ${solvedCount} / ${LEVELS.length} Levels Tuned`;
+      } else {
+        this.menuPlayLabel.textContent = "Play Game";
+        this.menuProgress.textContent = "12 Handcrafted Levels • Endless Mode";
+      }
+    }
+
+    playMenuHoverTone(index = 0) {
+      if (!this.audio || this.audio.muted || !this.audio.ctx || this.audio.ctx.state !== "running") {
+        return;
+      }
+      const notes = PENTATONIC[5];
+      const n = notes[index % notes.length];
+      this.audio.playBar(n.freq, { velocity: 0.08, duration: 0.24, octaveShift: 1 });
+      if (this.stageCanvas) this.stageCanvas.pulseBar(index % 5, 0.24, false);
+    }
+
     handleKeyDown(e) {
+      if (!this.instructionsModal.classList.contains("hidden")) {
+        if (e.key === "Escape") this.instructionsModal.classList.add("hidden");
+        return;
+      }
+      if (!this.exitModal.classList.contains("hidden")) {
+        if (e.key === "Escape") this.exitModal.classList.add("hidden");
+        return;
+      }
       if (!this.levelsModal.classList.contains("hidden")) {
         if (e.key === "Escape") this.levelsModal.classList.add("hidden");
         return;
@@ -1858,6 +2015,16 @@
         } else if (e.key === "Escape") {
           this.winModal.classList.add("hidden");
         }
+        return;
+      }
+      if (!this.mainMenu.classList.contains("is-hidden")) {
+        if (e.key === "Enter" && (!document.activeElement || document.activeElement === document.body)) {
+          this.startFromMenu();
+        }
+        return;
+      }
+      if (e.key === "Escape") {
+        this.openMainMenu();
         return;
       }
 
