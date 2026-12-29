@@ -656,6 +656,244 @@
   }
 
   /* ------------------------------------------------------------------------
+     Full-Screen HTML5 2D Stage Canvas (Context, Drawing & Animation Loop)
+     Renders live acoustic soundwaves, drifting spotlight motes, pentatonic
+     resonance arcs, and expanding shockwaves synced to player actions.
+     ------------------------------------------------------------------------ */
+  class StageCanvas {
+    constructor(canvas) {
+      this.canvas = canvas;
+      this.ctx = canvas.getContext("2d");
+      this.width = 0;
+      this.height = 0;
+      this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      this.time = 0;
+      this.lastTimestamp = 0;
+      this.rafId = null;
+      this.reducedMotion =
+        window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+      // Dynamic acoustic energy driven by marimba strikes & matches
+      this.waveEnergy = 0;
+      this.barLevels = [0, 0, 0, 0, 0];
+      this.shockwaves = [];
+      this.motes = [];
+
+      this.resize();
+      this.initMotes(42);
+      window.addEventListener("resize", () => this.resize());
+    }
+
+    resize() {
+      this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+      this.width = Math.max(1, window.innerWidth);
+      this.height = Math.max(1, window.innerHeight);
+      this.canvas.width = Math.round(this.width * this.dpr);
+      this.canvas.height = Math.round(this.height * this.dpr);
+      this.canvas.style.width = `${this.width}px`;
+      this.canvas.style.height = `${this.height}px`;
+      this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    }
+
+    initMotes(count) {
+      this.motes = Array.from({ length: count }, () => ({
+        x: Math.random() * this.width,
+        y: Math.random() * this.height,
+        vx: (Math.random() - 0.5) * 14,
+        vy: -8 - Math.random() * 14,
+        radius: 1.2 + Math.random() * 2.4,
+        alpha: 0.16 + Math.random() * 0.38,
+        twinklePhase: Math.random() * Math.PI * 2,
+        twinkleSpeed: 1.1 + Math.random() * 1.8,
+        hue: Math.random() > 0.35 ? "250, 218, 132" : "245, 160, 88",
+      }));
+    }
+
+    pulseBar(colIndex, intensity = 0.8, isBrass = false) {
+      const idx = Math.max(0, Math.min(this.barLevels.length - 1, colIndex));
+      this.barLevels[idx] = Math.min(1.2, Math.max(this.barLevels[idx], intensity));
+      this.waveEnergy = Math.min(1.4, this.waveEnergy + intensity * 0.42);
+      if (isBrass) {
+        this.spawnShockwave(this.width * 0.5, this.height * 0.52, "255, 226, 128", 380);
+      }
+    }
+
+    pulseMatch(isVictory = false) {
+      this.waveEnergy = Math.min(1.8, this.waveEnergy + (isVictory ? 1.2 : 0.65));
+      const color = isVictory ? "255, 228, 132" : "78, 227, 166";
+      const maxR = isVictory ? Math.max(this.width, this.height) * 0.58 : 420;
+      this.spawnShockwave(this.width * 0.5, this.height * 0.52, color, maxR);
+      if (isVictory) {
+        this.barLevels = [1.15, 1.15, 1.15, 1.15, 1.15];
+        setTimeout(() => this.spawnShockwave(this.width * 0.5, this.height * 0.52, "78, 227, 166", maxR * 0.88), 180);
+      }
+    }
+
+    spawnShockwave(x, y, color, maxRadius) {
+      this.shockwaves.push({
+        x,
+        y,
+        r: 40,
+        maxR: maxRadius,
+        alpha: 0.45,
+        color,
+      });
+    }
+
+    start() {
+      if (this.rafId !== null) return;
+      this.lastTimestamp = performance.now();
+      const loop = (timestamp) => {
+        const dt = Math.min(0.05, Math.max(0.001, (timestamp - this.lastTimestamp) / 1000));
+        this.lastTimestamp = timestamp;
+        this.update(dt);
+        this.draw();
+        this.rafId = requestAnimationFrame(loop);
+      };
+      this.rafId = requestAnimationFrame(loop);
+    }
+
+    update(dt) {
+      const motionScale = this.reducedMotion ? 0.2 : 1;
+      this.time += dt * motionScale;
+
+      // Smoothly decay acoustic wave energy & per-bar resonance meters
+      this.waveEnergy = Math.max(0, this.waveEnergy - dt * 1.15);
+      for (let i = 0; i < this.barLevels.length; i++) {
+        this.barLevels[i] = Math.max(0, this.barLevels[i] - dt * 1.45);
+      }
+
+      // Drift stage dust motes upward through the spotlight beams
+      for (const m of this.motes) {
+        m.x += m.vx * dt * motionScale;
+        m.y += m.vy * dt * motionScale;
+        m.twinklePhase += m.twinkleSpeed * dt;
+
+        if (m.y < -12) {
+          m.y = this.height + 12;
+          m.x = Math.random() * this.width;
+        }
+        if (m.x < -12) m.x = this.width + 12;
+        if (m.x > this.width + 12) m.x = -12;
+      }
+
+      // Expand and fade acoustic shockwave rings
+      for (let i = this.shockwaves.length - 1; i >= 0; i--) {
+        const sw = this.shockwaves[i];
+        sw.r += (sw.maxR - sw.r) * Math.min(1, dt * 3.8);
+        sw.alpha -= dt * 0.62;
+        if (sw.alpha <= 0.01) {
+          this.shockwaves.splice(i, 1);
+        }
+      }
+    }
+
+    draw() {
+      const ctx = this.ctx;
+      const w = this.width;
+      const h = this.height;
+      ctx.clearRect(0, 0, w, h);
+
+      this.drawAcousticWaves(ctx, w, h);
+      this.drawResonanceMeters(ctx, w, h);
+      this.drawShockwaves(ctx);
+      this.drawSpotlightMotes(ctx);
+    }
+
+    drawAcousticWaves(ctx, w, h) {
+      const baseY = h * 0.54;
+      const ribbons = [
+        { amp: 14, freq: 0.0055, speed: 1.15, phase: 0, width: 2.0, color: "250, 218, 132", alpha: 0.16 },
+        { amp: 20, freq: 0.0042, speed: -0.82, phase: 1.7, width: 1.6, color: "235, 146, 72", alpha: 0.13 },
+        { amp: 10, freq: 0.0078, speed: 1.65, phase: 3.1, width: 1.2, color: "78, 227, 166", alpha: 0.08 },
+      ];
+
+      ctx.save();
+      for (const rb of ribbons) {
+        const dynamicAmp = rb.amp * (1 + this.waveEnergy * 1.9);
+        ctx.beginPath();
+        const step = 12;
+        for (let x = 0; x <= w + step; x += step) {
+          // Envelope tapers smoothly at screen edges for a clean amphitheater silhouette
+          const nx = x / w;
+          const env = Math.sin(Math.PI * Math.max(0, Math.min(1, nx)));
+          const y =
+            baseY +
+            Math.sin(x * rb.freq + this.time * rb.speed + rb.phase) * dynamicAmp * env +
+            Math.cos(x * rb.freq * 2.1 - this.time * rb.speed * 0.7) * (dynamicAmp * 0.28) * env;
+          if (x === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.strokeStyle = `rgba(${rb.color}, ${(rb.alpha + this.waveEnergy * 0.12).toFixed(3)})`;
+        ctx.lineWidth = rb.width;
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    drawResonanceMeters(ctx, w, h) {
+      // Subtle pentatonic harmonic bars glowing softly along the lower stage apron
+      const count = this.barLevels.length;
+      const groupW = Math.min(540, w * 0.62);
+      const barW = groupW / count - 18;
+      const startX = (w - groupW) / 2 + 9;
+      const baseY = h - 18;
+      const palette = [
+        "184, 68, 42",
+        "212, 102, 42",
+        "230, 146, 52",
+        "242, 184, 72",
+        "250, 224, 138",
+      ];
+
+      ctx.save();
+      for (let i = 0; i < count; i++) {
+        const level = this.barLevels[i];
+        const idle = 0.08 + 0.04 * Math.sin(this.time * 1.4 + i * 0.8);
+        const barH = 12 + (level + idle) * 58;
+        const x = startX + i * (barW + 18);
+        const y = baseY - barH;
+
+        const grad = ctx.createLinearGradient(0, y, 0, baseY);
+        grad.addColorStop(0, `rgba(${palette[i]}, ${(0.18 + level * 0.42).toFixed(3)})`);
+        grad.addColorStop(1, `rgba(${palette[i]}, 0.02)`);
+
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.roundRect(x, y, Math.max(8, barW), barH, [6, 6, 0, 0]);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    drawShockwaves(ctx) {
+      ctx.save();
+      for (const sw of this.shockwaves) {
+        ctx.beginPath();
+        ctx.arc(sw.x, sw.y, sw.r, 0, Math.PI * 2);
+        ctx.strokeStyle = `rgba(${sw.color}, ${Math.max(0, sw.alpha).toFixed(3)})`;
+        ctx.lineWidth = 2.4;
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    drawSpotlightMotes(ctx) {
+      ctx.save();
+      for (const m of this.motes) {
+        const twinkle = 0.65 + 0.35 * Math.sin(m.twinklePhase);
+        const a = m.alpha * twinkle * (1 + this.waveEnergy * 0.3);
+        ctx.beginPath();
+        ctx.arc(m.x, m.y, m.radius, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(${m.hue}, ${Math.min(0.85, a).toFixed(3)})`;
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+  }
+
+  /* ------------------------------------------------------------------------
      Canvas FX Layer (Ripples, Floating Music Notes & Celebratory Sparkles)
      ------------------------------------------------------------------------ */
   class FXCanvas {
@@ -836,6 +1074,8 @@
       this.dragInfo = null;
 
       this.cacheDOM();
+      this.stageCanvas = new StageCanvas(this.stageCanvasEl);
+      this.stageCanvas.start();
       this.fx = new FXCanvas(this.fxCanvas, this.boardViewport);
       this.bindEvents();
       this.updateSoundButton();
@@ -851,6 +1091,7 @@
       this.barsLayer = document.getElementById("marimba-bars-layer");
       this.linksLayer = document.getElementById("links-layer");
       this.gridEl = document.getElementById("abacus-grid");
+      this.stageCanvasEl = document.getElementById("stage-canvas");
       this.fxCanvas = document.getElementById("fx-canvas");
       this.malletRunner = document.getElementById("mallet-runner");
 
@@ -1318,6 +1559,10 @@
         octaveShift,
       });
 
+      if (this.stageCanvas) {
+        this.stageCanvas.pulseBar(c, active ? (isBrass ? 1.15 : 0.85) : 0.38, isBrass);
+      }
+
       const bar = this.barEls[c];
       if (bar) {
         bar.classList.remove("struck");
@@ -1410,6 +1655,7 @@
           this.handleVictory();
         } else if (newMatch) {
           this.audio.playMatchChime(tunedCount);
+          if (this.stageCanvas) this.stageCanvas.pulseMatch(false);
         }
       }
     }
@@ -1419,6 +1665,7 @@
       this.clearHint();
       this.frame.classList.add("celebrating");
       this.fx.spawnCelebration();
+      if (this.stageCanvas) this.stageCanvas.pulseMatch(true);
       this.audio.playWinFanfare();
 
       // Calculate star rating (3 stars <= par + 2, 2 stars <= par + 6, 1 star otherwise)
