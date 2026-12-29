@@ -894,6 +894,282 @@
   }
 
   /* ------------------------------------------------------------------------
+     HTML5 2D Abacus Board Canvas
+     Draws the continuous handcrafted wooden abacus structure:
+     - Vertical brass column rods spanning top-to-bottom with end caps & pitch tags
+     - Horizontal wooden/brass row crossbars spanning left-to-right with Roman labels
+     - Carved brass intersection sockets & live strike/match glow pulses
+     ------------------------------------------------------------------------ */
+  class AbacusBoardCanvas {
+    constructor(canvas, viewport) {
+      this.canvas = canvas;
+      this.viewport = viewport;
+      this.ctx = canvas.getContext("2d");
+      this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+      this.width = 1;
+      this.height = 1;
+
+      this.rows = 0;
+      this.cols = 0;
+      this.colCenters = [];
+      this.rowCenters = [];
+      this.colNotes = [];
+      this.topY = 0;
+      this.bottomY = 0;
+      this.leftX = 0;
+      this.rightX = 0;
+
+      this.rowGlow = [];
+      this.colGlow = [];
+      this.rowMatched = [];
+      this.colMatched = [];
+      this.rafId = null;
+      this.lastTime = 0;
+    }
+
+    syncLayout(geometry) {
+      const rect = this.viewport.getBoundingClientRect();
+      this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+      this.width = Math.max(1, rect.width);
+      this.height = Math.max(1, rect.height);
+      this.canvas.width = Math.round(this.width * this.dpr);
+      this.canvas.height = Math.round(this.height * this.dpr);
+      this.canvas.style.width = `${this.width}px`;
+      this.canvas.style.height = `${this.height}px`;
+      this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+
+      this.rows = geometry.rows;
+      this.cols = geometry.cols;
+      this.colCenters = geometry.colCenters;
+      this.rowCenters = geometry.rowCenters;
+      this.colNotes = geometry.colNotes;
+      this.topY = geometry.topY;
+      this.bottomY = geometry.bottomY;
+      this.leftX = geometry.leftX;
+      this.rightX = geometry.rightX;
+
+      if (this.rowGlow.length !== this.rows) {
+        this.rowGlow = new Array(this.rows).fill(0);
+        this.rowMatched = new Array(this.rows).fill(false);
+      }
+      if (this.colGlow.length !== this.cols) {
+        this.colGlow = new Array(this.cols).fill(0);
+        this.colMatched = new Array(this.cols).fill(false);
+      }
+
+      this.draw();
+    }
+
+    setMatches(rowMatched, colMatched) {
+      this.rowMatched = [...rowMatched];
+      this.colMatched = [...colMatched];
+      this.draw();
+    }
+
+    pulse(row, col, intensity = 1) {
+      if (row >= 0 && row < this.rowGlow.length) {
+        this.rowGlow[row] = Math.max(this.rowGlow[row], intensity);
+      }
+      if (col >= 0 && col < this.colGlow.length) {
+        this.colGlow[col] = Math.max(this.colGlow[col], intensity);
+      }
+      this.ensureLoop();
+    }
+
+    ensureLoop() {
+      if (this.rafId !== null) return;
+      this.lastTime = performance.now();
+      const tick = (now) => {
+        const dt = Math.min(0.05, Math.max(0.001, (now - this.lastTime) / 1000));
+        this.lastTime = now;
+        let active = false;
+        for (let r = 0; r < this.rowGlow.length; r++) {
+          if (this.rowGlow[r] > 0) {
+            this.rowGlow[r] = Math.max(0, this.rowGlow[r] - dt * 1.9);
+            if (this.rowGlow[r] > 0.01) active = true;
+          }
+        }
+        for (let c = 0; c < this.colGlow.length; c++) {
+          if (this.colGlow[c] > 0) {
+            this.colGlow[c] = Math.max(0, this.colGlow[c] - dt * 1.9);
+            if (this.colGlow[c] > 0.01) active = true;
+          }
+        }
+        this.draw();
+        if (active) {
+          this.rafId = requestAnimationFrame(tick);
+        } else {
+          this.rafId = null;
+        }
+      };
+      this.rafId = requestAnimationFrame(tick);
+    }
+
+    draw() {
+      const ctx = this.ctx;
+      const w = this.width;
+      const h = this.height;
+      ctx.clearRect(0, 0, w, h);
+
+      if (!this.rows || !this.cols) return;
+
+      // Subtle decorative wooden soundhole rings centered behind the grid
+      const cx = (this.leftX + this.rightX) / 2;
+      const cy = (this.topY + this.bottomY) / 2;
+      ctx.save();
+      ctx.strokeStyle = "rgba(250, 218, 138, 0.06)";
+      ctx.lineWidth = 1.5;
+      for (const radius of [70, 128, 186]) {
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      const roman = ["I", "II", "III", "IV", "V", "VI"];
+
+      // 1. Continuous Horizontal Wooden Row Dividers / Brass Crossbars
+      for (let r = 0; r < this.rows; r++) {
+        const y = this.rowCenters[r];
+        const glow = this.rowGlow[r] || 0;
+        const matched = Boolean(this.rowMatched[r]);
+
+        ctx.save();
+        // Soft shadow underneath crossbar
+        ctx.fillStyle = "rgba(0, 0, 0, 0.42)";
+        ctx.fillRect(this.leftX, y + 3, this.rightX - this.leftX, 6);
+
+        // Luminous resonance halo on strike or when row hits its target sum
+        if (glow > 0.02 || matched) {
+          ctx.strokeStyle = matched
+            ? `rgba(78, 227, 166, ${(0.32 + glow * 0.42).toFixed(3)})`
+            : `rgba(250, 216, 118, ${(glow * 0.48).toFixed(3)})`;
+          ctx.lineWidth = 12;
+          ctx.lineCap = "round";
+          ctx.beginPath();
+          ctx.moveTo(this.leftX + 4, y);
+          ctx.lineTo(this.rightX - 4, y);
+          ctx.stroke();
+        }
+
+        // Main continuous walnut-and-brass row rail
+        const rowGrad = ctx.createLinearGradient(0, y - 4, 0, y + 4);
+        if (matched) {
+          rowGrad.addColorStop(0, "#b4fce0");
+          rowGrad.addColorStop(0.5, "#3bb885");
+          rowGrad.addColorStop(1, "#164232");
+        } else {
+          rowGrad.addColorStop(0, "#a86c3b");
+          rowGrad.addColorStop(0.42, "#592b1a");
+          rowGrad.addColorStop(1, "#2a120b");
+        }
+        ctx.fillStyle = rowGrad;
+        ctx.beginPath();
+        ctx.roundRect(this.leftX, y - 4, this.rightX - this.leftX, 8, 4);
+        ctx.fill();
+
+        // Thin burnished brass center inlay along the crossbar
+        ctx.fillStyle = matched
+          ? "rgba(216, 255, 238, 0.72)"
+          : `rgba(250, 222, 140, ${(0.36 + glow * 0.5).toFixed(3)})`;
+        ctx.fillRect(this.leftX + 6, y - 1, this.rightX - this.leftX - 12, 2);
+
+        // Left end-socket brass cap
+        ctx.beginPath();
+        ctx.arc(this.leftX + 2, y, 5, 0, Math.PI * 2);
+        ctx.fillStyle = matched ? "#7cf5c4" : "#d8a242";
+        ctx.fill();
+
+        // Subtle engraved Roman numeral row label along the left margin rail
+        ctx.font = "700 11px Georgia, serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillStyle = matched
+          ? "rgba(155, 252, 210, 0.9)"
+          : "rgba(250, 218, 138, 0.58)";
+        ctx.fillText(roman[r] || String(r + 1), Math.max(12, this.leftX - 13), y);
+        ctx.restore();
+      }
+
+      // 2. Continuous Vertical Brass Abacus Column Rods & Pitch Crests
+      for (let c = 0; c < this.cols; c++) {
+        const x = this.colCenters[c];
+        const glow = this.colGlow[c] || 0;
+        const matched = Boolean(this.colMatched[c]);
+
+        ctx.save();
+        // Glow along column rod when struck or matched
+        if (glow > 0.02 || matched) {
+          ctx.strokeStyle = matched
+            ? `rgba(78, 227, 166, ${(0.3 + glow * 0.42).toFixed(3)})`
+            : `rgba(250, 216, 118, ${(glow * 0.46).toFixed(3)})`;
+          ctx.lineWidth = 11;
+          ctx.lineCap = "round";
+          ctx.beginPath();
+          ctx.moveTo(x, this.topY);
+          ctx.lineTo(x, this.bottomY);
+          ctx.stroke();
+        }
+
+        // Main continuous vertical brass column rod
+        const rodGrad = ctx.createLinearGradient(x - 3, 0, x + 3, 0);
+        if (matched) {
+          rodGrad.addColorStop(0, "#1d5942");
+          rodGrad.addColorStop(0.45, "#a6fce0");
+          rodGrad.addColorStop(1, "#184735");
+        } else {
+          rodGrad.addColorStop(0, "#5c3b12");
+          rodGrad.addColorStop(0.45, "#fae298");
+          rodGrad.addColorStop(0.72, "#c89132");
+          rodGrad.addColorStop(1, "#4d310e");
+        }
+        ctx.fillStyle = rodGrad;
+        ctx.fillRect(x - 3, this.topY, 6, this.bottomY - this.topY);
+
+        // Top & bottom brass anchor finials
+        for (const capY of [this.topY, this.bottomY]) {
+          ctx.beginPath();
+          ctx.arc(x, capY, 5.5, 0, Math.PI * 2);
+          ctx.fillStyle = matched ? "#85f7c8" : "#e8b654";
+          ctx.fill();
+          ctx.strokeStyle = "rgba(40, 20, 8, 0.7)";
+          ctx.lineWidth = 1.2;
+          ctx.stroke();
+        }
+
+        // Column note crest printed along the top wooden rail
+        const note = this.colNotes[c] || "";
+        ctx.font = "700 10px 'Segoe UI', system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillStyle = matched
+          ? "rgba(155, 252, 210, 0.92)"
+          : "rgba(250, 222, 146, 0.68)";
+        ctx.fillText(note, x, Math.max(11, this.topY - 12));
+        ctx.restore();
+      }
+
+      // 3. Carved brass corner mounting rings at every (row, col) intersection
+      for (let r = 0; r < this.rows; r++) {
+        for (let c = 0; c < this.cols; c++) {
+          const x = this.colCenters[c];
+          const y = this.rowCenters[r];
+          const lit = this.rowMatched[r] && this.colMatched[c];
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(x, y, 4.5, 0, Math.PI * 2);
+          ctx.fillStyle = lit ? "#8cf7ca" : "#d8a242";
+          ctx.fill();
+          ctx.strokeStyle = "rgba(32, 14, 8, 0.75)";
+          ctx.lineWidth = 1.2;
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+    }
+  }
+
+  /* ------------------------------------------------------------------------
      Canvas FX Layer (Ripples, Floating Music Notes & Celebratory Sparkles)
      ------------------------------------------------------------------------ */
   class FXCanvas {
@@ -1076,6 +1352,7 @@
       this.cacheDOM();
       this.stageCanvas = new StageCanvas(this.stageCanvasEl);
       this.stageCanvas.start();
+      this.boardCanvas = new AbacusBoardCanvas(this.abacusBoardCanvasEl, this.boardViewport);
       this.fx = new FXCanvas(this.fxCanvas, this.boardViewport);
       this.bindEvents();
       this.updateSoundButton();
@@ -1116,6 +1393,7 @@
       this.barsLayer = document.getElementById("marimba-bars-layer");
       this.linksLayer = document.getElementById("links-layer");
       this.gridEl = document.getElementById("abacus-grid");
+      this.abacusBoardCanvasEl = document.getElementById("abacus-board-canvas");
       this.stageCanvasEl = document.getElementById("stage-canvas");
       this.fxCanvas = document.getElementById("fx-canvas");
       this.malletRunner = document.getElementById("mallet-runner");
@@ -1540,11 +1818,13 @@
       const { rows, cols, twins } = this.level;
 
       // Position graduated vertical marimba bars behind every bead column
+      const colCenters = [];
       for (let c = 0; c < cols; c++) {
         const topRect = this.beadEls[0][c].getBoundingClientRect();
         const botRect = this.colTargetEls[c].getBoundingClientRect();
         const left = topRect.left - vpRect.left + 4;
         const width = topRect.width - 8;
+        colCenters.push(left + width / 2);
         // Subtle descending pitch height silhouette like a real marimba (left tallest, right slightly shorter)
         const pitchTrim = c * 5;
         const top = topRect.top - vpRect.top - 8 + pitchTrim;
@@ -1554,6 +1834,30 @@
         bar.style.top = `${top}px`;
         bar.style.width = `${width}px`;
         bar.style.height = `${Math.max(40, bottom - top)}px`;
+      }
+
+      // Sync continuous vertical column rods & horizontal row crossbars on HTML5 Canvas
+      if (this.boardCanvas) {
+        const scale = PENTATONIC[cols] || PENTATONIC[4];
+        const rowCenters = [];
+        for (let r = 0; r < rows; r++) {
+          const rRect = this.beadEls[r][0].getBoundingClientRect();
+          rowCenters.push(rRect.top - vpRect.top + rRect.height / 2);
+        }
+        const firstBead = this.beadEls[0][0].getBoundingClientRect();
+        const firstColTarget = this.colTargetEls[0].getBoundingClientRect();
+        const lastRowTarget = this.rowTargetEls[0].getBoundingClientRect();
+        this.boardCanvas.syncLayout({
+          rows,
+          cols,
+          colCenters,
+          rowCenters,
+          colNotes: scale.map((n) => n.note),
+          topY: firstBead.top - vpRect.top - 6,
+          bottomY: firstColTarget.top - vpRect.top + 4,
+          leftX: firstBead.left - vpRect.left - 8,
+          rightX: lastRowTarget.left - vpRect.left + 2,
+        });
       }
 
       // Draw harmonic twin strings in SVG layer
@@ -1665,6 +1969,9 @@
       if (this.stageCanvas) {
         this.stageCanvas.pulseBar(c, active ? (isBrass ? 1.15 : 0.85) : 0.38, isBrass);
       }
+      if (this.boardCanvas) {
+        this.boardCanvas.pulse(r, c, active ? 1.0 : 0.55);
+      }
 
       const bar = this.barEls[c];
       if (bar) {
@@ -1752,6 +2059,10 @@
 
       const totalTargets = rows + cols;
       this.tunedDisplay.textContent = `${tunedCount} / ${totalTargets}`;
+
+      if (this.boardCanvas) {
+        this.boardCanvas.setMatches(this.prevRowMatched, this.prevColMatched);
+      }
 
       if (checkWinAndChime && !this.solved) {
         if (tunedCount === totalTargets) {
