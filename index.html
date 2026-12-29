@@ -92,19 +92,32 @@
   <!-- Main Menu Overlay floating over the live Percussion Amphitheater -->
   <section class="main-menu" id="main-menu" aria-label="Marimba Abacus Main Menu">
     <div class="menu-card">
+      <!-- Subtle brass corner accents -->
+      <span class="menu-corner mc-tl" aria-hidden="true"></span>
+      <span class="menu-corner mc-tr" aria-hidden="true"></span>
+      <span class="menu-corner mc-bl" aria-hidden="true"></span>
+      <span class="menu-corner mc-br" aria-hidden="true"></span>
+
       <!-- Interactive decorative mini-marimba crest -->
-      <div class="menu-crest" aria-label="Playable mini marimba decoration">
-        <button class="crest-bar cb1" type="button" data-note="0" title="C4" aria-label="Play C4"></button>
-        <button class="crest-bar cb2" type="button" data-note="1" title="D4" aria-label="Play D4"></button>
-        <button class="crest-bar cb3" type="button" data-note="2" title="E4" aria-label="Play E4"></button>
-        <button class="crest-bar cb4" type="button" data-note="3" title="G4" aria-label="Play G4"></button>
-        <button class="crest-bar cb5" type="button" data-note="4" title="A4" aria-label="Play A4"></button>
+      <div class="menu-crest-wrap">
+        <div class="menu-crest" aria-label="Playable mini marimba decoration">
+          <button class="crest-bar cb1" type="button" data-note="0" title="Play C4" aria-label="Play C4"><span>C</span></button>
+          <button class="crest-bar cb2" type="button" data-note="1" title="Play D4" aria-label="Play D4"><span>D</span></button>
+          <button class="crest-bar cb3" type="button" data-note="2" title="Play E4" aria-label="Play E4"><span>E</span></button>
+          <button class="crest-bar cb4" type="button" data-note="3" title="Play G4" aria-label="Play G4"><span>G</span></button>
+          <button class="crest-bar cb5" type="button" data-note="4" title="Play A4" aria-label="Play A4"><span>A</span></button>
+        </div>
+        <span class="crest-hint">Tap bars to chime</span>
       </div>
 
       <div class="menu-heading">
-        <span class="menu-eyebrow">Percussion Amphitheater</span>
+        <div class="menu-eyebrow-row" aria-hidden="true">
+          <span class="eyebrow-line"></span>
+          <span class="menu-eyebrow">Percussion Amphitheater</span>
+          <span class="eyebrow-line"></span>
+        </div>
         <h1>Marimba Abacus</h1>
-        <p class="menu-tagline">Slide carved wooden beads, match every sum, and play the stage.</p>
+        <p class="menu-tagline">Slide carved wooden beads, match every sum, and conduct the stage.</p>
       </div>
 
       <nav class="menu-actions" aria-label="Menu options">
@@ -114,7 +127,10 @@
               <polygon points="6 4 20 12 6 20 6 4"></polygon>
             </svg>
           </span>
-          <span class="menu-btn-label" id="menu-play-label">Play Game</span>
+          <span class="menu-btn-text">
+            <span class="menu-btn-label" id="menu-play-label">Play Game</span>
+            <span class="menu-btn-sub" id="menu-play-sub">Start the concert</span>
+          </span>
           <span class="menu-btn-arrow" aria-hidden="true">&rarr;</span>
         </button>
 
@@ -127,19 +143,24 @@
               <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
             </svg>
           </span>
-          <span class="menu-btn-label">Level Selection</span>
+          <span class="menu-btn-text">
+            <span class="menu-btn-label">Level Selection</span>
+            <span class="menu-btn-sub">12 handcrafted &amp; endless puzzles</span>
+          </span>
           <span class="menu-btn-arrow" aria-hidden="true">&rarr;</span>
         </button>
 
         <button class="menu-btn" id="btn-menu-instructions" type="button">
           <span class="menu-btn-icon" aria-hidden="true">
             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="12" cy="12" r="10"></circle>
-              <path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"></path>
-              <line x1="12" y1="17" x2="12.01" y2="17"></line>
+              <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+              <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
             </svg>
           </span>
-          <span class="menu-btn-label">Instructions</span>
+          <span class="menu-btn-text">
+            <span class="menu-btn-label">Instructions</span>
+            <span class="menu-btn-sub">Objectives, pieces &amp; controls</span>
+          </span>
           <span class="menu-btn-arrow" aria-hidden="true">&rarr;</span>
         </button>
 
@@ -151,13 +172,19 @@
               <line x1="21" y1="12" x2="9" y2="12"></line>
             </svg>
           </span>
-          <span class="menu-btn-label">Exit</span>
+          <span class="menu-btn-text">
+            <span class="menu-btn-label">Exit</span>
+            <span class="menu-btn-sub">Save progress &amp; leave stage</span>
+          </span>
           <span class="menu-btn-arrow" aria-hidden="true">&rarr;</span>
         </button>
       </nav>
 
       <div class="menu-footer">
         <span class="menu-progress" id="menu-progress">12 Handcrafted Levels &bull; Endless Mode</span>
+        <button class="menu-sound-pill" id="btn-menu-sound" type="button" aria-label="Toggle sound" aria-pressed="true">
+          <span id="menu-sound-label">&#9835; Sound On</span>
+        </button>
       </div>
     </div>
   </section>
@@ -370,53 +397,116 @@
       </div>
     </div>
 
-    <!-- Instructions Modal -->
+    <!-- Rich Illustrated Instructions Screen -->
     <div class="modal-backdrop hidden" id="instructions-modal" role="dialog" aria-modal="true" aria-labelledby="instructions-title">
       <div class="modal-card instructions-card">
         <div class="modal-head">
-          <h2 id="instructions-title">How to Play</h2>
+          <div>
+            <span class="modal-kicker">Concert Guide</span>
+            <h2 id="instructions-title">How to Play Marimba Abacus</h2>
+          </div>
           <button class="close-btn" id="btn-close-instructions" type="button" aria-label="Close instructions">&times;</button>
         </div>
-        <div class="instructions-list">
-          <div class="inst-item">
-            <span class="inst-badge" aria-hidden="true">1</span>
-            <div>
-              <strong>Slide the Beads</strong>
-              <p>Click, tap, or drag any wooden bead <em>up</em> against the brass reckoning beam to activate it. Slide it <em>down</em> to rest it.</p>
+
+        <!-- Section 1: Visual Objective Diagram -->
+        <section class="inst-section">
+          <h3 class="inst-section-title">Game Objective</h3>
+          <p class="inst-lead">
+            Slide wooden beads <strong>up</strong> against the glowing brass beam to activate them. Match every <strong>row medallion</strong> (right) and <strong>column resonator</strong> (bottom) to its target sum to bring the amphitheater into harmony!
+          </p>
+
+          <div class="inst-diagram" aria-label="Visual example of active bead, resting bead, and matched target">
+            <div class="diag-slot">
+              <div class="diag-wire"><span class="diag-beam is-lit"></span><span class="diag-bead diag-active">2</span></div>
+              <span class="diag-caption"><strong>Active</strong> (counted)</span>
+            </div>
+            <span class="diag-op" aria-hidden="true">+</span>
+            <div class="diag-slot">
+              <div class="diag-wire"><span class="diag-beam"></span><span class="diag-bead diag-rest">3</span></div>
+              <span class="diag-caption"><strong>Resting</strong> (muted)</span>
+            </div>
+            <span class="diag-op" aria-hidden="true">&rarr;</span>
+            <div class="diag-slot">
+              <div class="diag-target diag-matched">
+                <span class="diag-check">&#10003;</span>
+                <strong>2</strong>
+                <small>2 / 2</small>
+              </div>
+              <span class="diag-caption"><strong>Tuned!</strong> (emerald)</span>
+            </div>
+            <div class="diag-slot">
+              <div class="diag-target diag-over">
+                <strong>2</strong>
+                <small>5 / 2</small>
+              </div>
+              <span class="diag-caption"><strong>Too high</strong> (coral)</span>
             </div>
           </div>
-          <div class="inst-item">
-            <span class="inst-badge" aria-hidden="true">2</span>
-            <div>
-              <strong>Match Every Sum</strong>
-              <p>Active beads add to both their <strong>row medallion</strong> (right) and <strong>column resonator</strong> (bottom). Match all targets to tune the stage!</p>
+        </section>
+
+        <!-- Section 2: Special Abacus Pieces -->
+        <section class="inst-section">
+          <h3 class="inst-section-title">Special Pieces</h3>
+          <div class="inst-pieces-grid">
+            <div class="piece-card">
+              <span class="piece-icon piece-five" aria-hidden="true">5</span>
+              <strong>Brass 5-Bead</strong>
+              <p>Worth 5 points and chimes with a rich golden bell overtone.</p>
+            </div>
+            <div class="piece-card">
+              <span class="piece-icon piece-pin" aria-hidden="true">
+                <svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor"><path d="M9.5 1.5L14.5 6.5 12.8 8.2 11.4 7.6 8.3 10.7 8.8 12.1 7.2 13.7 4.7 11.2 1.8 14.2 1.8 11.2 4.8 8.3 2.3 5.8 3.9 4.2 5.3 4.7 8.4 1.6 7.8.2z"/></svg>
+              </span>
+              <strong>Pinned Anchor</strong>
+              <p>Locked clue bead that cannot move. Solve around it.</p>
+            </div>
+            <div class="piece-card">
+              <span class="piece-icon piece-twin" aria-hidden="true">
+                <span class="twin-dot"></span><span class="twin-dash"></span><span class="twin-dot"></span>
+              </span>
+              <strong>Linked Pair</strong>
+              <p>Joined by a gold string &mdash; sliding one toggles both together.</p>
             </div>
           </div>
-          <div class="inst-item">
-            <span class="inst-badge inst-gold" aria-hidden="true">5</span>
-            <div>
-              <strong>Special Abacus Pieces</strong>
-              <p><strong>Brass 5-beads</strong> add 5 with a rich bell tone. <strong>Pinned beads</strong> stay locked as clues. <strong>Linked pairs</strong> connected by a glowing gold string move together.</p>
+        </section>
+
+        <!-- Section 3: Controls & Star Rating -->
+        <section class="inst-section">
+          <h3 class="inst-section-title">Controls</h3>
+          <div class="inst-controls-grid">
+            <div class="ctrl-box">
+              <strong>Mouse &amp; Touch</strong>
+              <ul>
+                <li><strong>Click / Tap</strong> any bead to slide it active or resting.</li>
+                <li><strong>Drag up / down</strong> along the brass wire to slide smoothly.</li>
+                <li><strong>Tap resonators</strong> along the bottom to play tuned marimba bars.</li>
+              </ul>
+            </div>
+            <div class="ctrl-box">
+              <strong>Keyboard Shortcuts</strong>
+              <div class="ctrl-keys">
+                <span><kbd>Arrows</kbd> Move focus</span>
+                <span><kbd>Space</kbd> Toggle bead</span>
+                <span><kbd>P</kbd> Strum chord</span>
+                <span><kbd>H</kbd> Show hint</span>
+                <span><kbd>Z</kbd> Undo move</span>
+                <span><kbd>R</kbd> Reset level</span>
+                <span><kbd>M</kbd> Mute audio</span>
+                <span><kbd>Esc</kbd> Main menu</span>
+              </div>
             </div>
           </div>
-          <div class="inst-item">
-            <span class="inst-badge inst-jade" aria-hidden="true">&#9835;</span>
-            <div>
-              <strong>Play the Marimba</strong>
-              <p>Every move strikes its tuned pentatonic bar. Click <strong>Strum</strong> (<kbd>P</kbd>) to sweep all active beads, or tap any bottom resonator tube to audition its note.</p>
-            </div>
-          </div>
+        </section>
+
+        <div class="inst-stars-bar" aria-label="Star rating guide">
+          <span><em class="star-gold">&#9733;&#9733;&#9733;</em> Par + 2 moves</span>
+          <span><em class="star-gold">&#9733;&#9733;</em>&#9734; Par + 6 moves</span>
+          <span><em class="star-gold">&#9733;</em>&#9734;&#9734; Solved</span>
         </div>
-        <div class="inst-controls">
-          <span><kbd>Arrows</kbd> Move</span>
-          <span><kbd>Space</kbd> Toggle</span>
-          <span><kbd>H</kbd> Hint</span>
-          <span><kbd>Z</kbd> Undo</span>
-          <span><kbd>R</kbd> Reset</span>
-          <span><kbd>M</kbd> Mute</span>
-        </div>
+
         <div class="modal-actions">
-          <button class="primary-btn" id="btn-instructions-play" type="button">Got It &mdash; Play!</button>
+          <button class="secondary-btn" id="btn-instructions-back" type="button">Back to Menu</button>
+          <button class="primary-btn" id="btn-instructions-play" type="button">Start Playing</button>
         </div>
       </div>
     </div>

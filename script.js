@@ -1090,7 +1090,10 @@
       this.appShell = document.getElementById("app-shell");
       this.mainMenu = document.getElementById("main-menu");
       this.menuPlayLabel = document.getElementById("menu-play-label");
+      this.menuPlaySub = document.getElementById("menu-play-sub");
       this.menuProgress = document.getElementById("menu-progress");
+      this.btnMenuSound = document.getElementById("btn-menu-sound");
+      this.menuSoundLabel = document.getElementById("menu-sound-label");
       this.btnMenuPlay = document.getElementById("btn-menu-play");
       this.btnMenuLevels = document.getElementById("btn-menu-levels");
       this.btnMenuInstructions = document.getElementById("btn-menu-instructions");
@@ -1099,6 +1102,7 @@
 
       this.instructionsModal = document.getElementById("instructions-modal");
       this.btnCloseInstructions = document.getElementById("btn-close-instructions");
+      this.btnInstructionsBack = document.getElementById("btn-instructions-back");
       this.btnInstructionsPlay = document.getElementById("btn-instructions-play");
 
       this.exitModal = document.getElementById("exit-modal");
@@ -1211,10 +1215,14 @@
       this.btnCloseInstructions.addEventListener("click", () =>
         this.instructionsModal.classList.add("hidden")
       );
+      this.btnInstructionsBack.addEventListener("click", () =>
+        this.instructionsModal.classList.add("hidden")
+      );
       this.btnInstructionsPlay.addEventListener("click", () => {
         this.instructionsModal.classList.add("hidden");
         this.startFromMenu();
       });
+      this.btnMenuSound.addEventListener("click", () => this.toggleSound());
       this.instructionsModal.addEventListener("click", (e) => {
         if (e.target === this.instructionsModal) this.instructionsModal.classList.add("hidden");
       });
@@ -1906,6 +1914,11 @@
     updateSoundButton() {
       this.btnSound.classList.toggle("muted", this.audio.muted);
       this.btnSound.setAttribute("aria-pressed", String(!this.audio.muted));
+      if (this.btnMenuSound && this.menuSoundLabel) {
+        this.btnMenuSound.classList.toggle("muted", this.audio.muted);
+        this.btnMenuSound.setAttribute("aria-pressed", String(!this.audio.muted));
+        this.menuSoundLabel.textContent = this.audio.muted ? "♪ Sound Off" : "♪ Sound On";
+      }
     }
 
     updateHUD() {
@@ -1977,11 +1990,13 @@
       const solvedCount = Object.values(this.progress.stars).filter((s) => s > 0).length;
       const totalStars = Object.values(this.progress.stars).reduce((a, b) => a + b, 0);
       if (solvedCount > 0) {
-        this.menuPlayLabel.textContent =
-          solvedCount < LEVELS.length ? `Continue (Level ${this.currentLevelIndex + 1})` : "Play Game";
+        const hasMore = solvedCount < LEVELS.length;
+        this.menuPlayLabel.textContent = hasMore ? `Continue Level ${this.currentLevelIndex + 1}` : "Play Game";
+        this.menuPlaySub.textContent = hasMore ? `Resume "${LEVELS[this.currentLevelIndex].title}"` : "Replay or try endless mode";
         this.menuProgress.textContent = `★ ${totalStars} / ${LEVELS.length * 3} Stars • ${solvedCount} / ${LEVELS.length} Levels Tuned`;
       } else {
         this.menuPlayLabel.textContent = "Play Game";
+        this.menuPlaySub.textContent = "Start the concert";
         this.menuProgress.textContent = "12 Handcrafted Levels • Endless Mode";
       }
     }
