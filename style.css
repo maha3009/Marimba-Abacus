@@ -2008,6 +2008,191 @@ body {
   box-shadow: 0 0 8px rgba(242, 116, 102, 0.65);
 }
 
+/* ==========================================================================
+   Moving Acoustic Dampeners (Level 3+) & Unstable Crumbling Tiles (Level 4+)
+   ========================================================================== */
+.dampeners-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 6;
+}
+
+.acoustic-dampener {
+  position: absolute;
+  border-radius: 14px;
+  background:
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 224, 184, 0.08) 0px,
+      rgba(255, 224, 184, 0.08) 3px,
+      rgba(0, 0, 0, 0.28) 3px,
+      rgba(0, 0, 0, 0.28) 7px
+    ),
+    linear-gradient(155deg, rgba(132, 34, 48, 0.88), rgba(58, 12, 22, 0.92));
+  border: 2px solid rgba(224, 168, 76, 0.82);
+  box-shadow:
+    0 10px 22px rgba(0, 0, 0, 0.62),
+    0 0 18px rgba(196, 58, 72, 0.42),
+    inset 0 1px 0 rgba(255, 226, 178, 0.35);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  color: #ffe9cf;
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  backdrop-filter: blur(2px);
+  transition: left 0.55s cubic-bezier(0.22, 1, 0.36, 1), top 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.acoustic-dampener .damp-icon {
+  font-size: 1rem;
+  line-height: 1;
+  color: #fae08c;
+}
+
+.bead-cell.dampened .bead {
+  filter: saturate(0.45) brightness(0.62);
+}
+
+.bead-cell.dampened {
+  cursor: not-allowed;
+}
+
+/* Unstable crumbling floor tiles */
+.bead-cell.is-unstable::before {
+  content: "";
+  position: absolute;
+  inset: 3px 4px;
+  border-radius: 10px;
+  border: 1.5px dashed rgba(235, 142, 86, 0.52);
+  background:
+    linear-gradient(128deg, transparent 42%, rgba(255, 186, 128, 0.22) 44%, transparent 46%),
+    linear-gradient(232deg, transparent 58%, rgba(255, 168, 108, 0.2) 60%, transparent 62%),
+    rgba(92, 42, 22, 0.28);
+  pointer-events: none;
+  z-index: 0;
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.unstable-badge {
+  position: absolute;
+  top: 2px;
+  right: 5px;
+  padding: 1px 4px;
+  border-radius: 5px;
+  font-size: 0.54rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: #ffdcb8;
+  background: rgba(96, 36, 18, 0.88);
+  border: 1px solid rgba(242, 152, 86, 0.55);
+  z-index: 4;
+  pointer-events: none;
+}
+
+/* Active 2-second crumble countdown fuse bar */
+.crumble-fuse {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 2px;
+  height: 4px;
+  border-radius: 99px;
+  background: rgba(0, 0, 0, 0.45);
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 5;
+}
+
+.crumble-fuse-fill {
+  display: block;
+  height: 100%;
+  width: 100%;
+  background: linear-gradient(90deg, #f27466, #f8c64e);
+  transform-origin: left center;
+}
+
+.bead-cell.is-crumbling::before {
+  border-style: solid;
+  border-color: rgba(242, 116, 102, 0.88);
+  background:
+    linear-gradient(128deg, transparent 39%, rgba(255, 116, 98, 0.48) 42%, transparent 45%),
+    linear-gradient(232deg, transparent 55%, rgba(255, 194, 108, 0.4) 58%, transparent 61%),
+    rgba(110, 28, 22, 0.44);
+}
+
+.bead-cell.is-crumbling {
+  animation: tileTremble 0.14s ease-in-out infinite alternate;
+}
+
+.bead-cell.is-crumbling .crumble-fuse {
+  opacity: 1;
+}
+
+.bead-cell.is-crumbling .crumble-fuse-fill {
+  animation: fuseShrink var(--crumble-duration, 2s) linear forwards;
+}
+
+@keyframes tileTremble {
+  from { transform: translateX(-1.5px) rotate(-0.4deg); }
+  to { transform: translateX(1.5px) rotate(0.4deg); }
+}
+
+@keyframes fuseShrink {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
+}
+
+/* Crumbled locked floor tile */
+.bead-cell.is-crumbled {
+  cursor: not-allowed;
+}
+
+.bead-cell.is-crumbled::before {
+  border: 1.5px solid rgba(110, 82, 68, 0.48);
+  background:
+    repeating-linear-gradient(
+      -35deg,
+      rgba(12, 6, 6, 0.65) 0px,
+      rgba(12, 6, 6, 0.65) 6px,
+      rgba(48, 26, 18, 0.45) 6px,
+      rgba(48, 26, 18, 0.45) 12px
+    );
+  box-shadow: inset 0 6px 14px rgba(0, 0, 0, 0.85);
+}
+
+.bead-cell.is-crumbled .unstable-badge {
+  color: #ffc2ba;
+  background: rgba(58, 18, 16, 0.92);
+  border-color: rgba(242, 116, 102, 0.52);
+}
+
+.bead-cell.is-crumbled .bead {
+  filter: saturate(0.68) brightness(0.84);
+}
+
+.dampener-swatch {
+  width: 14px;
+  height: 10px;
+  border-radius: 4px;
+  background: linear-gradient(155deg, #8a2432, #420f19);
+  border: 1px solid #d8a242;
+}
+
+.unstable-swatch {
+  width: 14px;
+  height: 10px;
+  border-radius: 3px;
+  background: rgba(92, 42, 22, 0.65);
+  border: 1px dashed #e69254;
+}
+
 /* FX Canvas Layer */
 .fx-canvas {
   position: absolute;

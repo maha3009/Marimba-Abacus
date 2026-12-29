@@ -145,7 +145,7 @@
           </span>
           <span class="menu-btn-text">
             <span class="menu-btn-label">Level Selection</span>
-            <span class="menu-btn-sub">14 handcrafted &amp; endless puzzles</span>
+            <span class="menu-btn-sub">16 handcrafted &amp; endless puzzles</span>
           </span>
           <span class="menu-btn-arrow" aria-hidden="true">&rarr;</span>
         </button>
@@ -181,7 +181,7 @@
       </nav>
 
       <div class="menu-footer">
-        <span class="menu-progress" id="menu-progress">14 Handcrafted Levels &bull; Endless Mode</span>
+        <span class="menu-progress" id="menu-progress">16 Handcrafted Levels &bull; Endless Mode</span>
         <button class="menu-sound-pill" id="btn-menu-sound" type="button" aria-label="Toggle sound" aria-pressed="true">
           <span id="menu-sound-label">&#9835; Sound On</span>
         </button>
@@ -207,7 +207,7 @@
       <div class="header-stats" role="status" aria-live="polite">
         <div class="stat-pill" id="level-pill" title="Current level">
           <span class="stat-label">Level</span>
-          <span class="stat-value" id="level-display">1 / 14</span>
+          <span class="stat-value" id="level-display">1 / 16</span>
         </div>
         <div class="stat-pill" title="Moves taken">
           <span class="stat-label">Moves</span>
@@ -321,6 +321,9 @@
           <!-- Interactive grid: beads + row target medallions + column resonator tubes -->
           <div class="abacus-grid" id="abacus-grid" role="application" aria-label="Marimba Abacus puzzle grid"></div>
 
+          <!-- Moving acoustic dampeners overlay layer -->
+          <div class="dampeners-layer" id="dampeners-layer" aria-hidden="true"></div>
+
           <!-- Top layer: FX canvas for ripples, notes & win sparkles -->
           <canvas class="fx-canvas" id="fx-canvas" aria-hidden="true"></canvas>
         </div>
@@ -346,6 +349,14 @@
           <span class="legend-item hidden" id="legend-twin">
             <span class="legend-swatch twin-swatch"></span>
             <span>Linked pair</span>
+          </span>
+          <span class="legend-item hidden" id="legend-dampener">
+            <span class="legend-swatch dampener-swatch"></span>
+            <span>Dampener</span>
+          </span>
+          <span class="legend-item hidden" id="legend-unstable">
+            <span class="legend-swatch unstable-swatch"></span>
+            <span>Unstable (2s)</span>
           </span>
           <span class="legend-divider" aria-hidden="true"></span>
           <span class="legend-item">

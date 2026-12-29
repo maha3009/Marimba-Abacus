@@ -74,6 +74,66 @@
       ],
     },
     {
+      title: "Moving Rhythms",
+      tip: "Watch the 2 moving acoustic dampeners! Tune all 4×5 targets before 1:45 runs out.",
+      timeLimit: 105,
+      dampeners: [
+        { axis: "row", index: 1, start: 0, dir: 1, intervalMs: 2200 },
+        { axis: "row", index: 3, start: 4, dir: -1, intervalMs: 2500 },
+      ],
+      values: [
+        [2, 1, 3, 2, 1],
+        [1, 3, 2, 1, 3],
+        [3, 2, 1, 3, 2],
+        [2, 1, 3, 1, 2],
+      ],
+      initial: [
+        [0, 0, 0, 0, 0],
+        [0, 0, 0, 0, 0],
+        [0, 0, 0, 0, 0],
+        [0, 0, 0, 0, 0],
+      ],
+      solution: [
+        [1, 0, 1, 0, 1],
+        [0, 1, 1, 0, 1],
+        [1, 1, 0, 1, 0],
+        [0, 1, 1, 1, 0],
+      ],
+    },
+    {
+      title: "The Unstable Floor",
+      tip: "Cracked tiles crumble 2s after stepping on them! Work around the moving dampeners.",
+      crumbleDelayMs: 2000,
+      unstableTiles: [
+        [0, 1], [0, 3],
+        [1, 0], [1, 2], [1, 4],
+        [2, 1], [2, 3],
+        [3, 0], [3, 2], [3, 4],
+      ],
+      dampeners: [
+        { axis: "col", index: 1, start: 0, dir: 1, intervalMs: 2400 },
+        { axis: "row", index: 2, start: 4, dir: -1, intervalMs: 2100 },
+      ],
+      values: [
+        [1, 3, 2, 1, 2],
+        [2, 1, 3, 2, 1],
+        [3, 2, 1, 3, 2],
+        [1, 2, 2, 1, 3],
+      ],
+      initial: [
+        [0, 0, 0, 0, 0],
+        [0, 0, 0, 0, 0],
+        [0, 0, 0, 0, 0],
+        [0, 0, 0, 0, 0],
+      ],
+      solution: [
+        [1, 1, 0, 1, 0],
+        [0, 1, 1, 0, 1],
+        [1, 0, 1, 1, 0],
+        [0, 1, 0, 1, 1],
+      ],
+    },
+    {
       title: "First Resonance",
       tip: "Slide beads up to the brass beam so each row & column hits its target.",
       values: [
@@ -441,6 +501,10 @@
       par: Math.max(1, par),
       timeLimit: raw.timeLimit || 0,
       maxActiveBeads: typeof raw.maxActiveBeads === "number" ? raw.maxActiveBeads : null,
+      dampeners: raw.dampeners || [],
+      crumbleDelayMs: raw.crumbleDelayMs || 0,
+      unstableTiles: raw.unstableTiles || [],
+      unstableSet: new Set((raw.unstableTiles || []).map(([r, c]) => `${r},${c}`)),
       isEndless: Boolean(raw.isEndless),
     };
   }
@@ -1265,6 +1329,27 @@
       this.ensureLoop();
     }
 
+    spawnCrumble(x, y) {
+      const colors = ["#c47c48", "#8f4d28", "#61311a", "#e8a86a", "#3d1e12"];
+      for (let i = 0; i < 16; i++) {
+        this.particles.push({
+          x: x + (Math.random() - 0.5) * 34,
+          y: y + (Math.random() - 0.5) * 20,
+          vx: (Math.random() - 0.5) * 70,
+          vy: -25 + Math.random() * 40,
+          gravity: 260,
+          life: 0,
+          maxLife: 0.55 + Math.random() * 0.45,
+          glyph: "spark",
+          size: 4 + Math.random() * 5,
+          color: colors[i % colors.length],
+          rot: Math.random() * Math.PI * 2,
+          vrot: (Math.random() - 0.5) * 10,
+        });
+      }
+      this.ensureLoop();
+    }
+
     spawnCelebration() {
       const colors = ["#ffe484", "#46c38d", "#f5a45c", "#fff5db", "#e87e5e"];
       for (let i = 0; i < 52; i++) {
@@ -1388,6 +1473,13 @@
       this.timeRemaining = 0;
       this.timedOut = false;
 
+      // Moving dampeners & unstable crumbling tiles state
+      this.dampenerState = [];
+      this.dampenerTimers = [];
+      this.dampenerEls = [];
+      this.crumblingTimers = new Map();
+      this.crumbledSet = new Set();
+
       // Drag tracking
       this.dragInfo = null;
 
@@ -1435,6 +1527,7 @@
       this.barsLayer = document.getElementById("marimba-bars-layer");
       this.linksLayer = document.getElementById("links-layer");
       this.gridEl = document.getElementById("abacus-grid");
+      this.dampenersLayer = document.getElementById("dampeners-layer");
       this.abacusBoardCanvasEl = document.getElementById("abacus-board-canvas");
       this.stageCanvasEl = document.getElementById("stage-canvas");
       this.fxCanvas = document.getElementById("fx-canvas");
@@ -1454,6 +1547,8 @@
       this.legendFive = document.getElementById("legend-five");
       this.legendPinned = document.getElementById("legend-pinned");
       this.legendTwin = document.getElementById("legend-twin");
+      this.legendDampener = document.getElementById("legend-dampener");
+      this.legendUnstable = document.getElementById("legend-unstable");
 
       this.btnPlayChord = document.getElementById("btn-play-chord");
       this.btnHint = document.getElementById("btn-hint");
@@ -1687,6 +1782,10 @@
 
     startCurrentLevel() {
       this.stopTimer();
+      this.stopDampeners();
+      this.clearAllCrumbleTimers();
+      this.crumbledSet = new Set();
+
       this.state = this.level.initial.map((row) => [...row]);
       this.history = [];
       this.moves = 0;
@@ -1704,13 +1803,15 @@
 
       this.applyResponsiveCellSize();
       this.renderBoard();
+      this.initDampeners();
       this.updateHUD();
       this.updateLegendVisibility();
       this.updateTimerDisplay();
 
-      // Start countdown only if player is actively viewing the board (not behind main menu)
-      if (this.level.timeLimit > 0 && this.mainMenu && this.mainMenu.classList.contains("is-hidden")) {
-        this.startTimer();
+      // Start countdown & moving dampeners when actively viewing the board
+      if (this.mainMenu && this.mainMenu.classList.contains("is-hidden")) {
+        if (this.level.timeLimit > 0) this.startTimer();
+        if (this.level.dampeners && this.level.dampeners.length > 0) this.startDampeners();
       }
 
       // Measure & draw marimba bars, twin links, and FX canvas after DOM paint
@@ -1718,6 +1819,129 @@
         this.layoutOverlays();
         this.updateTotals(false);
       });
+    }
+
+    initDampeners() {
+      if (!this.dampenersLayer) return;
+      this.stopDampeners();
+      this.dampenersLayer.innerHTML = "";
+      this.dampenerEls = [];
+      this.dampenerState = (this.level.dampeners || []).map((cfg) => {
+        const el = document.createElement("div");
+        el.className = "acoustic-dampener";
+        el.innerHTML = `<span class="damp-icon" aria-hidden="true">${cfg.axis === "row" ? "↔" : "↕"}</span><span>Mute</span>`;
+        this.dampenersLayer.appendChild(el);
+        this.dampenerEls.push(el);
+        return {
+          ...cfg,
+          pos: cfg.start,
+          dir: cfg.dir || 1,
+          el,
+        };
+      });
+      this.refreshDampenerClasses();
+    }
+
+    startDampeners() {
+      this.stopDampeners();
+      this.dampenerState.forEach((d) => {
+        const maxPos = d.axis === "row" ? this.level.cols - 1 : this.level.rows - 1;
+        const id = setInterval(() => {
+          if (this.solved || this.timedOut || this.isModalOrMenuOpen()) return;
+          let next = d.pos + d.dir;
+          if (next > maxPos || next < 0) {
+            d.dir *= -1;
+            next = d.pos + d.dir;
+          }
+          d.pos = Math.max(0, Math.min(maxPos, next));
+          this.positionDampeners();
+          this.refreshDampenerClasses();
+        }, d.intervalMs || 2300);
+        this.dampenerTimers.push(id);
+      });
+    }
+
+    stopDampeners() {
+      this.dampenerTimers.forEach((id) => clearInterval(id));
+      this.dampenerTimers = [];
+    }
+
+    positionDampeners() {
+      if (!this.beadEls || !this.beadEls.length) return;
+      const vpRect = this.boardViewport.getBoundingClientRect();
+      this.dampenerState.forEach((d) => {
+        const r = d.axis === "row" ? d.index : d.pos;
+        const c = d.axis === "row" ? d.pos : d.index;
+        if (!this.beadEls[r] || !this.beadEls[r][c]) return;
+        const rect = this.beadEls[r][c].getBoundingClientRect();
+        d.el.style.left = `${rect.left - vpRect.left + 4}px`;
+        d.el.style.top = `${rect.top - vpRect.top + 8}px`;
+        d.el.style.width = `${rect.width - 8}px`;
+        d.el.style.height = `${rect.height - 16}px`;
+      });
+    }
+
+    refreshDampenerClasses() {
+      if (!this.beadEls) return;
+      for (let r = 0; r < this.level.rows; r++) {
+        for (let c = 0; c < this.level.cols; c++) {
+          if (this.beadEls[r] && this.beadEls[r][c]) {
+            this.beadEls[r][c].classList.toggle("dampened", this.isCellDampened(r, c));
+          }
+        }
+      }
+    }
+
+    isCellDampened(r, c) {
+      return this.dampenerState.some((d) =>
+        d.axis === "row" ? d.index === r && d.pos === c : d.index === c && d.pos === r
+      );
+    }
+
+    triggerTileCrumble(r, c) {
+      const key = `${r},${c}`;
+      if (!this.level.unstableSet || !this.level.unstableSet.has(key)) return;
+      if (this.crumbledSet.has(key) || this.crumblingTimers.has(key)) return;
+
+      const delay = this.level.crumbleDelayMs || 2000;
+      const cell = this.beadEls[r][c];
+      cell.style.setProperty("--crumble-duration", `${delay / 1000}s`);
+      cell.classList.add("is-crumbling");
+      const badge = cell.querySelector(".unstable-badge");
+      if (badge) badge.textContent = "!";
+
+      const timer = setTimeout(() => {
+        this.crumblingTimers.delete(key);
+        if (this.solved || this.timedOut) return;
+        this.crumbledSet.add(key);
+        cell.classList.remove("is-crumbling");
+        cell.classList.add("is-crumbled");
+        if (badge) badge.textContent = "×";
+        this.audio.playWoodClack();
+
+        const vpRect = this.boardViewport.getBoundingClientRect();
+        const bRect = cell.getBoundingClientRect();
+        this.fx.spawnCrumble(
+          bRect.left - vpRect.left + bRect.width / 2,
+          bRect.top - vpRect.top + bRect.height / 2
+        );
+      }, delay);
+      this.crumblingTimers.set(key, timer);
+    }
+
+    clearAllCrumbleTimers() {
+      this.crumblingTimers.forEach((timer) => clearTimeout(timer));
+      this.crumblingTimers.clear();
+      if (this.beadEls) {
+        this.beadEls.forEach((row) =>
+          row.forEach((el) => {
+            if (!el) return;
+            el.classList.remove("is-crumbling", "is-crumbled");
+            const badge = el.querySelector(".unstable-badge");
+            if (badge) badge.textContent = "2s";
+          })
+        );
+      }
     }
 
     startTimer() {
@@ -1768,6 +1992,8 @@
 
     handleTimeout() {
       this.stopTimer();
+      this.stopDampeners();
+      this.clearAllCrumbleTimers();
       this.timedOut = true;
       this.audio.playWoodClack();
       setTimeout(() => this.audio.playBar(220, { velocity: 0.3, duration: 0.65 }), 90);
@@ -1797,6 +2023,12 @@
       this.legendFive.classList.toggle("hidden", !hasFive);
       this.legendPinned.classList.toggle("hidden", this.level.pinned.length === 0);
       this.legendTwin.classList.toggle("hidden", this.level.twins.length === 0);
+      if (this.legendDampener) {
+        this.legendDampener.classList.toggle("hidden", !(this.level.dampeners && this.level.dampeners.length > 0));
+      }
+      if (this.legendUnstable) {
+        this.legendUnstable.classList.toggle("hidden", !(this.level.unstableTiles && this.level.unstableTiles.length > 0));
+      }
     }
 
     renderBoard() {
@@ -1816,6 +2048,7 @@
           const val = values[r][c];
           const isPinned = pinnedSet.has(`${r},${c}`);
           const hasTwin = twinMap.has(`${r},${c}`);
+          const isUnstable = this.level.unstableSet && this.level.unstableSet.has(`${r},${c}`);
 
           const cell = document.createElement("button");
           cell.type = "button";
@@ -1823,11 +2056,12 @@
           if (this.state[r][c]) cell.classList.add("is-active");
           if (isPinned) cell.classList.add("is-pinned");
           if (hasTwin) cell.classList.add("has-twin");
+          if (isUnstable) cell.classList.add("is-unstable");
           cell.dataset.r = String(r);
           cell.dataset.c = String(c);
           cell.setAttribute(
             "aria-label",
-            `Row ${r + 1}, Column ${c + 1} (${scale[c].note}), value ${val}${isPinned ? ", pinned" : ""}${hasTwin ? ", linked pair" : ""}, ${this.state[r][c] ? "active" : "resting"}`
+            `Row ${r + 1}, Column ${c + 1} (${scale[c].note}), value ${val}${isPinned ? ", pinned" : ""}${hasTwin ? ", linked pair" : ""}${isUnstable ? ", unstable floor tile" : ""}, ${this.state[r][c] ? "active" : "resting"}`
           );
 
           cell.innerHTML = `
@@ -1840,6 +2074,7 @@
             <span class="bead"><span class="bead-num">${val}</span></span>
             ${isPinned ? `<span class="pin-badge" aria-hidden="true" title="Pinned anchor"><svg viewBox="0 0 16 16" width="10" height="10" fill="currentColor"><path d="M9.5 1.5L14.5 6.5 12.8 8.2 11.4 7.6 8.3 10.7 8.8 12.1 7.2 13.7 4.7 11.2 1.8 14.2 1.8 11.2 4.8 8.3 2.3 5.8 3.9 4.2 5.3 4.7 8.4 1.6 7.8.2z"/></svg></span>` : ""}
             ${hasTwin ? `<span class="twin-badge" aria-hidden="true"></span>` : ""}
+            ${isUnstable ? `<span class="unstable-badge" aria-hidden="true" title="Crumbles 2 seconds after stepping on it">2s</span><span class="crumble-fuse" aria-hidden="true"><span class="crumble-fuse-fill"></span></span>` : ""}
           `;
 
           this.attachBeadInteraction(cell, r, c);
@@ -1966,11 +2201,12 @@
         if (this.dragInfo.r !== r || this.dragInfo.c !== c) return;
         const dy = e.clientY - this.dragInfo.startY;
         const isPinned = this.level.pinnedSet.has(key);
+        const isBlocked = this.isCellDampened(r, c) || this.crumbledSet.has(key);
         const partnerPinned =
           this.dragInfo.partner &&
           this.level.pinnedSet.has(`${this.dragInfo.partner[0]},${this.dragInfo.partner[1]}`);
 
-        if (Math.abs(dy) > 6 && !isPinned && !partnerPinned && !this.solved) {
+        if (Math.abs(dy) > 6 && !isPinned && !isBlocked && !partnerPinned && !this.solved && !this.timedOut) {
           this.dragInfo.dragged = true;
           cell.classList.add("dragging");
 
@@ -2128,11 +2364,32 @@
         this.linksLayer.appendChild(glow);
         this.linksLayer.appendChild(line);
       }
+
+      // Position moving acoustic dampeners cleanly over their current slots
+      this.positionDampeners();
     }
 
     toggleBead(r, c, recordHistory = true) {
       if (this.solved || this.timedOut) return;
       const key = `${r},${c}`;
+      if (this.isCellDampened(r, c)) {
+        const el = this.beadEls[r][c];
+        el.classList.remove("blocked-shake");
+        void el.offsetWidth;
+        el.classList.add("blocked-shake");
+        this.audio.playWoodClack();
+        this.showToast("Acoustic dampener blocking — wait for it to pass!");
+        return;
+      }
+      if (this.crumbledSet.has(key)) {
+        const el = this.beadEls[r][c];
+        el.classList.remove("blocked-shake");
+        void el.offsetWidth;
+        el.classList.add("blocked-shake");
+        this.audio.playWoodClack();
+        this.showToast("Tile crumbled — Undo (Z) or Reset (R) to restore");
+        return;
+      }
       if (this.level.pinnedSet.has(key)) {
         const el = this.beadEls[r][c];
         el.classList.remove("blocked-shake");
@@ -2151,7 +2408,10 @@
       }
 
       if (recordHistory) {
-        this.history.push(this.state.map((row) => [...row]));
+        this.history.push({
+          grid: this.state.map((row) => [...row]),
+          crumbled: new Set(this.crumbledSet),
+        });
         this.moves++;
       }
 
@@ -2169,6 +2429,7 @@
         beadCell.classList.remove("just-activated", "just-rested");
         void beadCell.offsetWidth;
         beadCell.classList.add(isActive ? "just-activated" : "just-rested");
+        this.triggerTileCrumble(rr, cc);
         setTimeout(() => {
           this.strikeBar(cc, rr, isActive, isBrass);
         }, idx * 55);
@@ -2402,6 +2663,8 @@
 
     handleVictory() {
       this.stopTimer();
+      this.stopDampeners();
+      this.clearAllCrumbleTimers();
       this.solved = true;
       this.clearHint();
       this.frame.classList.add("celebrating");
@@ -2532,13 +2795,23 @@
     }
 
     undo() {
-      if (this.history.length === 0 || this.solved) return;
-      this.state = this.history.pop();
+      if (this.history.length === 0 || this.solved || this.timedOut) return;
+      const prev = this.history.pop();
+      this.clearAllCrumbleTimers();
+      this.state = Array.isArray(prev) ? prev : prev.grid;
+      this.crumbledSet = prev && prev.crumbled ? new Set(prev.crumbled) : new Set();
       this.moves = Math.max(0, this.moves - 1);
       this.clearHint();
       for (let r = 0; r < this.level.rows; r++) {
         for (let c = 0; c < this.level.cols; c++) {
           this.refreshBeadElement(r, c);
+          const key = `${r},${c}`;
+          const el = this.beadEls[r][c];
+          if (this.crumbledSet.has(key)) {
+            el.classList.add("is-crumbled");
+            const badge = el.querySelector(".unstable-badge");
+            if (badge) badge.textContent = "×";
+          }
         }
       }
       this.audio.playWoodClack();
@@ -2600,7 +2873,15 @@
         if (!unlocked) tile.classList.add("locked");
         else if (!this.level.isEndless && idx === this.currentLevelIndex) tile.classList.add("current");
         else if (stars > 0) tile.classList.add("solved");
-        const tag = lvl.timeLimit ? `${lvl.timeLimit}s` : lvl.maxActiveBeads !== null ? "Spare" : "";
+        const tag = lvl.unstableTiles && lvl.unstableTiles.length
+          ? "Crumble"
+          : lvl.dampeners && lvl.dampeners.length
+          ? "Dampener"
+          : lvl.timeLimit
+          ? `${lvl.timeLimit}s`
+          : lvl.maxActiveBeads !== null
+          ? "Spare"
+          : "";
         tile.title = unlocked ? `Level ${idx + 1}: ${lvl.title}` : `Complete Level ${idx} to unlock`;
         tile.innerHTML = `
           <span class="tile-num">${unlocked ? idx + 1 : "🔒"}</span>
@@ -2624,6 +2905,7 @@
 
     openMainMenu() {
       this.stopTimer();
+      this.stopDampeners();
       this.clearStrumTimers();
       this.refreshMenuProgress();
       this.mainMenu.classList.remove("is-hidden");
@@ -2641,6 +2923,9 @@
       setTimeout(() => this.layoutOverlays(), 400);
       if (this.level.timeLimit > 0 && !this.solved && !this.timedOut) {
         this.startTimer();
+      }
+      if (this.level.dampeners && this.level.dampeners.length > 0 && !this.solved && !this.timedOut) {
+        this.startDampeners();
       }
     }
 
