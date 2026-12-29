@@ -1687,7 +1687,7 @@ body {
 /* Row Target Medallions (Right Side) */
 .row-target {
   width: var(--target-w);
-  height: 76px;
+  height: 82px;
   border-radius: 14px;
   background: linear-gradient(155deg, #472318, #24110c);
   border: 2px solid rgba(224, 168, 66, 0.56);
@@ -1716,7 +1716,7 @@ body {
 /* Column Resonator Tube Badges (Bottom Side) */
 .col-target {
   width: var(--cell-w);
-  height: 82px;
+  height: 92px;
   border-radius: 8px 8px 22px 22px;
   background: linear-gradient(180deg, #4c2718 0%, #26120c 65%, #180b08 100%);
   border: 2px solid rgba(224, 168, 66, 0.6);
@@ -1730,9 +1730,63 @@ body {
   align-items: center;
   justify-content: center;
   gap: 1px;
+  padding-bottom: 12px;
   cursor: pointer;
   position: relative;
   transition: border-color 0.22s ease, background 0.22s ease, box-shadow 0.22s ease, transform 0.15s ease;
+}
+
+.target-delta {
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  padding: 2px 6px;
+  border-radius: 999px;
+  margin-top: 2px;
+  font-variant-numeric: tabular-nums;
+  background: rgba(250, 218, 138, 0.12);
+  color: rgba(250, 224, 152, 0.88);
+  border: 1px solid rgba(250, 218, 138, 0.22);
+}
+
+.row-target.matched .target-delta,
+.col-target.matched .target-delta {
+  background: rgba(78, 227, 166, 0.22);
+  color: #b8ffe0;
+  border-color: rgba(78, 227, 166, 0.5);
+}
+
+.row-target.over .target-delta,
+.col-target.over .target-delta {
+  background: rgba(242, 116, 102, 0.24);
+  color: #ffd0ca;
+  border-color: rgba(242, 116, 102, 0.55);
+}
+
+/* Under-target (unbalanced) state cue */
+.row-target.under,
+.col-target.under {
+  border-color: rgba(232, 174, 72, 0.62);
+}
+
+/* Subtle warning pulse when a column or row exceeds its target sum */
+.row-target.over,
+.col-target.over {
+  animation: overPulse 1.6s ease-in-out infinite;
+}
+
+@keyframes overPulse {
+  0%, 100% { box-shadow: 0 0 12px rgba(242, 116, 102, 0.36); }
+  50% { box-shadow: 0 0 22px rgba(242, 116, 102, 0.62); }
+}
+
+/* Live drag calculation preview highlight */
+.row-target.previewing,
+.col-target.previewing {
+  border-style: dashed;
+  box-shadow: 0 0 16px rgba(250, 220, 128, 0.52);
+  transform: translateY(-1px);
 }
 
 .col-target:hover {
@@ -1876,6 +1930,44 @@ body {
   font-size: 1.15rem;
   color: var(--brass-bright);
   letter-spacing: 0;
+  transition: color 0.2s ease;
+}
+
+.grid-corner.balanced strong {
+  color: #82f7c6;
+}
+
+.grid-corner.over strong {
+  color: #ffa59b;
+}
+
+.legend-divider {
+  width: 1px;
+  height: 12px;
+  background: rgba(250, 218, 138, 0.24);
+}
+
+.balanced-swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #4ee3a6;
+  box-shadow: 0 0 8px rgba(78, 227, 166, 0.7);
+}
+
+.under-swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #dca13c;
+}
+
+.over-swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #f27466;
+  box-shadow: 0 0 8px rgba(242, 116, 102, 0.65);
 }
 
 /* FX Canvas Layer */
@@ -2714,7 +2806,12 @@ body {
 
   .row-target,
   .col-target {
-    height: 66px;
+    height: 74px;
+  }
+
+  .target-delta {
+    font-size: 0.56rem;
+    padding: 1px 4px;
   }
 
   .target-num {
@@ -2752,7 +2849,7 @@ body {
   .row-target,
   .col-target,
   .grid-corner {
-    height: 58px;
+    height: 66px;
   }
 
   .target-num {

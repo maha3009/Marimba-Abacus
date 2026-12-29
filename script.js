@@ -1708,11 +1708,12 @@
 
         // Right-side row target medallion
         const rowBadge = document.createElement("div");
-        rowBadge.className = "row-target";
+        rowBadge.className = "row-target under";
         rowBadge.innerHTML = `
           <span class="match-check" aria-hidden="true">✓</span>
           <span class="target-num">${rowTargets[r]}</span>
           <span class="target-current">0 / ${rowTargets[r]}</span>
+          <span class="target-delta">-${rowTargets[r]}</span>
           <span class="target-meter"><span class="target-meter-fill"></span></span>
         `;
         this.gridEl.appendChild(rowBadge);
@@ -1723,12 +1724,13 @@
       for (let c = 0; c < cols; c++) {
         const colBadge = document.createElement("button");
         colBadge.type = "button";
-        colBadge.className = "col-target";
+        colBadge.className = "col-target under";
         colBadge.title = `Strike ${scale[c].note} marimba bar`;
         colBadge.innerHTML = `
           <span class="match-check" aria-hidden="true">✓</span>
           <span class="target-num">${colTargets[c]}</span>
           <span class="target-current">0 / ${colTargets[c]}</span>
+          <span class="target-delta">-${colTargets[c]}</span>
           <span class="target-meter"><span class="target-meter-fill"></span></span>
           <span class="note-label">${scale[c].note}</span>
         `;
@@ -1854,6 +1856,7 @@
           cell.classList.toggle("will-toggle", willToggle);
           if (willToggle !== this.dragInfo.crossed) {
             this.dragInfo.crossed = willToggle;
+            this.previewToggleCalculation(willToggle ? [r, c] : null, this.dragInfo.partner);
             if (willToggle) {
               this.audio.playWoodClack();
               if (this.boardCanvas) this.boardCanvas.pulse(r, c, 0.52);
@@ -1872,6 +1875,7 @@
         topGuide.classList.remove("is-target-slot");
         botGuide.classList.remove("is-target-slot");
         beadEl.style.transform = "";
+        if (info.crossed) this.clearCalculationPreview();
 
         if (info.partner) {
           const [pr, pc] = info.partner;
@@ -2083,74 +2087,137 @@
       }
     }
 
-    updateTotals(checkWinAndChime = true) {
+    /* Calculate exact row & column sums, deltas, and balance statuses */
+    calculateBoardState(matrix = this.state) {
       const { rows, cols, values, rowTargets, colTargets } = this.level;
       const rowSums = new Array(rows).fill(0);
       const colSums = new Array(cols).fill(0);
 
       for (let r = 0; r < rows; r++) {
         for (let c = 0; c < cols; c++) {
-          if (this.state[r][c]) {
+          if (matrix[r][c]) {
             rowSums[r] += values[r][c];
             colSums[c] += values[r][c];
           }
         }
       }
 
-      let tunedCount = 0;
+      const rowStatus = rowSums.map((sum, r) => {
+        const delta = sum - rowTargets[r];
+        return delta === 0 ? "balanced" : delta > 0 ? "over" : "under";
+      });
+      const colStatus = colSums.map((sum, c) => {
+        const delta = sum - colTargets[c];
+        return delta === 0 ? "balanced" : delta > 0 ? "over" : "under";
+      });
+
+      const balancedRows = rowStatus.filter((s) => s === "balanced").length;
+      const balancedCols = colStatus.filter((s) => s === "balanced").length;
+      const totalActive = rowSums.reduce((a, b) => a + b, 0);
+      const totalTarget = rowTargets.reduce((a, b) => a + b, 0);
+
+      return {
+        rowSums,
+        colSums,
+        rowStatus,
+        colStatus,
+        balancedRows,
+        balancedCols,
+        totalActive,
+        totalTarget,
+        allBalanced: balancedRows === rows && balancedCols === cols,
+      };
+    }
+
+    previewToggleCalculation(primaryCoord, partnerCoord = null) {
+      this.clearCalculationPreview();
+      if (!primaryCoord) return;
+
+      const temp = this.state.map((row) => [...row]);
+      const affectedRows = new Set();
+      const affectedCols = new Set();
+      const coords = [primaryCoord];
+      if (partnerCoord) coords.push(partnerCoord);
+
+      coords.forEach(([rr, cc]) => {
+        temp[rr][cc] = temp[rr][cc] ? 0 : 1;
+        affectedRows.add(rr);
+        affectedCols.add(cc);
+      });
+
+      const preview = this.calculateBoardState(temp);
+      affectedRows.forEach((r) => {
+        const el = this.rowTargetEls[r];
+        el.classList.add("previewing");
+        this.applyTargetBadge(el, preview.rowSums[r], this.level.rowTargets[r], preview.rowStatus[r]);
+      });
+      affectedCols.forEach((c) => {
+        const el = this.colTargetEls[c];
+        el.classList.add("previewing");
+        this.applyTargetBadge(el, preview.colSums[c], this.level.colTargets[c], preview.colStatus[c]);
+      });
+    }
+
+    clearCalculationPreview() {
+      this.rowTargetEls.forEach((el) => el.classList.remove("previewing"));
+      this.colTargetEls.forEach((el) => el.classList.remove("previewing"));
+      this.updateTotals(false);
+    }
+
+    applyTargetBadge(el, sum, target, status) {
+      const delta = sum - target;
+      const matched = status === "balanced";
+      const over = status === "over";
+      const under = status === "under";
+
+      el.classList.toggle("matched", matched);
+      el.classList.toggle("over", over);
+      el.classList.toggle("under", under);
+      el.querySelector(".target-current").textContent = `${sum} / ${target}`;
+
+      const deltaEl = el.querySelector(".target-delta");
+      if (deltaEl) {
+        deltaEl.textContent = matched ? "OK" : delta > 0 ? `+${delta}` : `${delta}`;
+      }
+
+      const pct = Math.min(100, target > 0 ? (sum / target) * 100 : 100);
+      el.querySelector(".target-meter-fill").style.width = `${pct}%`;
+    }
+
+    updateTotals(checkWinAndChime = true) {
+      const { rows, cols, rowTargets, colTargets } = this.level;
+      const calc = this.calculateBoardState(this.state);
+
       let newMatch = false;
 
       for (let r = 0; r < rows; r++) {
-        const el = this.rowTargetEls[r];
-        const sum = rowSums[r];
-        const target = rowTargets[r];
-        const matched = sum === target;
-        const over = sum > target;
-
-        el.classList.toggle("matched", matched);
-        el.classList.toggle("over", over);
-        el.querySelector(".target-current").textContent = `${sum} / ${target}`;
-        const pct = Math.min(100, target > 0 ? (sum / target) * 100 : 100);
-        el.querySelector(".target-meter-fill").style.width = `${pct}%`;
-
-        if (matched) {
-          tunedCount++;
-          if (!this.prevRowMatched[r]) newMatch = true;
-        }
+        const matched = calc.rowStatus[r] === "balanced";
+        this.applyTargetBadge(this.rowTargetEls[r], calc.rowSums[r], rowTargets[r], calc.rowStatus[r]);
+        if (matched && !this.prevRowMatched[r]) newMatch = true;
         this.prevRowMatched[r] = matched;
       }
 
       for (let c = 0; c < cols; c++) {
-        const el = this.colTargetEls[c];
-        const sum = colSums[c];
-        const target = colTargets[c];
-        const matched = sum === target;
-        const over = sum > target;
-
-        el.classList.toggle("matched", matched);
-        el.classList.toggle("over", over);
-        el.querySelector(".target-current").textContent = `${sum} / ${target}`;
-        const pct = Math.min(100, target > 0 ? (sum / target) * 100 : 100);
-        el.querySelector(".target-meter-fill").style.width = `${pct}%`;
-
+        const matched = calc.colStatus[c] === "balanced";
+        this.applyTargetBadge(this.colTargetEls[c], calc.colSums[c], colTargets[c], calc.colStatus[c]);
         if (this.barEls[c]) {
           this.barEls[c].classList.toggle("col-matched", matched);
         }
-
-        if (matched) {
-          tunedCount++;
-          if (!this.prevColMatched[c]) newMatch = true;
-        }
+        if (matched && !this.prevColMatched[c]) newMatch = true;
         this.prevColMatched[c] = matched;
       }
 
       const cornerTotal = document.getElementById("corner-total");
+      const cornerBox = cornerTotal ? cornerTotal.closest(".grid-corner") : null;
       if (cornerTotal) {
-        const curTot = rowSums.reduce((a, b) => a + b, 0);
-        const tgtTot = rowTargets.reduce((a, b) => a + b, 0);
-        cornerTotal.textContent = `${curTot}/${tgtTot}`;
+        cornerTotal.textContent = `${calc.totalActive}/${calc.totalTarget}`;
+      }
+      if (cornerBox) {
+        cornerBox.classList.toggle("balanced", calc.totalActive === calc.totalTarget && calc.allBalanced);
+        cornerBox.classList.toggle("over", calc.totalActive > calc.totalTarget);
       }
 
+      const tunedCount = calc.balancedRows + calc.balancedCols;
       const totalTargets = rows + cols;
       this.tunedDisplay.textContent = `${tunedCount} / ${totalTargets}`;
 
@@ -2159,7 +2226,7 @@
       }
 
       if (checkWinAndChime && !this.solved) {
-        if (tunedCount === totalTargets) {
+        if (calc.allBalanced) {
           this.handleVictory();
         } else if (newMatch) {
           this.audio.playMatchChime(tunedCount);
